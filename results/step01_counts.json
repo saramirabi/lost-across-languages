@@ -28,5 +28,8 @@
     "Urdu": 23,
     "Yoruba": 3
   },
-  "other_label_switch": 300
+  "other_label_switch": 300,
+  "dataset_revision": "f12f35c1a0a6084770f68fa40a6167d36b1984e1",
+  "n_scanned": 837987,
+  "fa_script_ratio": 0.8
 }
