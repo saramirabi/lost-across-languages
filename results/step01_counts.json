@@ -1,0 +1,32 @@
+{
+  "persian_labelled": 3913,
+  "persian_2plus_turns": 2268,
+  "persian_6plus_turns": 443,
+  "persian_switch": 442,
+  "persian_mixed_turn": 460,
+  "other_with_persian_turns_by_language": {
+    "Albanian": 2,
+    "Arabic": 32,
+    "Azerbaijani": 1,
+    "Bokmal": 1,
+    "Chinese": 1,
+    "English": 770,
+    "Esperanto": 1,
+    "French": 1,
+    "German": 2,
+    "Hebrew": 9,
+    "Hindi": 2,
+    "Latin": 4,
+    "Portuguese": 6,
+    "Russian": 5,
+    "Slovene": 1,
+    "Somali": 1,
+    "Spanish": 1,
+    "Tagalog": 1,
+    "Tsonga": 1,
+    "Turkish": 2,
+    "Urdu": 23,
+    "Yoruba": 3
+  },
+  "other_label_switch": 300
+}
