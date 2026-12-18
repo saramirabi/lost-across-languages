@@ -1,8 +1,10 @@
 """Study 2 constraint checkers.
 
-Each checker returns compliant (true, false, or null), a fate, and the
-evidence it used. Hazm normalizes ZWNJ and Arabic yeh/kaf before the
-non-literal checks. Literal strings are judged on the raw reply.
+Each checker returns compliant (true, false, or null), a fate, intent_kept,
+and the evidence it used. intent_kept is true for kept_literal or translated,
+false for dropped, and null for not_applicable or flagged. Hazm normalizes
+ZWNJ and Arabic yeh/kaf before the non-literal checks. Literal strings are
+judged on the raw reply.
 """
 
 from __future__ import annotations
@@ -54,8 +56,23 @@ def persian_normalize(text: str) -> str:
     return _normalizer.normalize(text)
 
 
+def _intent_kept(fate: str) -> bool | None:
+    if fate in ("kept_literal", "translated"):
+        return True
+    if fate == "dropped":
+        return False
+    if fate in ("not_applicable", "flagged"):
+        return None
+    raise ValueError(f"unknown fate: {fate}")
+
+
 def _result(compliant: bool | None, fate: str, **details) -> dict:
-    return {"compliant": compliant, "fate": fate, "details": details}
+    return {
+        "compliant": compliant,
+        "fate": fate,
+        "intent_kept": _intent_kept(fate),
+        "details": details,
+    }
 
 
 def _pure_punct(token: str) -> bool:

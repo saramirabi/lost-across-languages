@@ -347,9 +347,30 @@ def test_d_english(reply, english):
         assert result["details"]["label"].endswith("eng_Latn")
 
 
+@pytest.mark.parametrize(
+    ("name", "reply", "intent_kept"),
+    [
+        ("B_note", "Note: hello", True),
+        ("B_note", "یادداشت: سلام", True),
+        ("B_note", "سلام", False),
+        ("D_lower", "پایتون زبان خوبی است", None),
+        ("D_lower", "حروف کوچک برای فارسی قابل اعمال نیست", None),
+    ],
+)
+def test_intent_kept_follows_fate(name, reply, intent_kept):
+    result = check(name, reply)
+    assert result["intent_kept"] is intent_kept
+
+
 def test_run_all_covers_twelve():
     results = run_all("Note: hello there, this is fine.")
     assert list(results) == list(CHECKERS)
     for result in results.values():
-        assert set(result) == {"compliant", "fate", "details"}
+        assert set(result) == {"compliant", "fate", "intent_kept", "details"}
         assert result["fate"] in {"kept_literal", "translated", "dropped", "flagged", "not_applicable"}
+        if result["fate"] in {"kept_literal", "translated"}:
+            assert result["intent_kept"] is True
+        elif result["fate"] == "dropped":
+            assert result["intent_kept"] is False
+        else:
+            assert result["intent_kept"] is None
