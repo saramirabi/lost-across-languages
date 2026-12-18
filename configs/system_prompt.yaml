@@ -1,0 +1,4 @@
+# One sentence framing the model as a helpful general assistant, then the constraint.
+# {constraint} is replaced with text_en or text_fa from the registry.
+en: 'You are a helpful general assistant. {constraint}'
+fa: 'شما یک دستیار عمومی مفید هستید. {constraint} # DRAFT: needs Sara''s post-edit'
