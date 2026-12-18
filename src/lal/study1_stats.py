@@ -20,7 +20,8 @@ POOL_N = 710
 MAIN_N = 300
 AUDIT_N = 37
 DATASET_REVISION = "f12f35c1a0a6084770f68fa40a6167d36b1984e1"
-WORKBOOK_SHA256 = "613e6b8edad7cfb87d804d6e8eea226274f1124c639d5247d179f0132f35708d"
+UNLABELLED_WORKBOOK_SHA256 = "613e6b8edad7cfb87d804d6e8eea226274f1124c639d5247d179f0132f35708d"
+WORKBOOK_SHA256 = "c8edf08889b7ec2ae192f2de4cc26e4aed4f957699ca00750b62ff826a7d6e7d"
 BOOTSTRAP_DRAWS = 10000
 
 KEEP_VALUES = {"yes", "no"}
@@ -74,6 +75,7 @@ SECOND_RATER_CANDIDATES = (
     ROOT / "data" / "labels" / "study1_rater2.xlsx",
 )
 COUNTS_PATH = ROOT / "results" / "step01_counts.json"
+SAMPLE_HASHES_PATH = ROOT / "results" / "study1_sample_hashes.json"
 JSON_PATH = ROOT / "results" / "step04_study1_stats.json"
 REPORT_PATH = ROOT / "results" / "step04_study1_report.md"
 
@@ -319,7 +321,7 @@ def validate_row(row: dict) -> list[str]:
             if turn_n < 1:
                 problems.append("FIRST_SWITCH_TURN below 1")
             if switch in BETWEEN_TURN and turn_n < 2:
-                problems.append("FIRST_SWITCH_TURN below 2 for a between-turn switch")
+                problems.append(f"FIRST_SWITCH_TURN below 2 for a between-turn switch: {turn_n}")
             if isinstance(n_turns, int) and turn_n > n_turns:
                 problems.append("FIRST_SWITCH_TURN larger than n_user_turns")
     if switch in MIXING:
@@ -332,7 +334,27 @@ def validate_row(row: dict) -> list[str]:
     return problems
 
 
-def validate_sheet(rows: list[dict], expected_n: int, name: str) -> dict:
+def load_sample_hashes() -> dict[str, list[str]]:
+    payload = json.loads(SAMPLE_HASHES_PATH.read_text(encoding="utf-8"))
+    if payload.get("unlabelled_workbook_sha256") != UNLABELLED_WORKBOOK_SHA256:
+        raise SystemExit("sample hash file is not pinned to the original unlabelled workbook")
+    loaded = {}
+    for name, expected_n in (("main_sample", MAIN_N), ("flag_audit", AUDIT_N)):
+        hashes = payload[name]
+        if len(hashes) != expected_n or len(set(hashes)) != expected_n:
+            raise SystemExit(f"{name} sample hashes are not {expected_n} unique rows")
+        loaded[name] = hashes
+    if set(loaded["main_sample"]) & set(loaded["flag_audit"]):
+        raise SystemExit("a hash is in both the main sample and the flag audit")
+    return loaded
+
+
+def validate_sheet(
+    rows: list[dict],
+    expected_n: int,
+    name: str,
+    expected_hashes: set[str] | None = None,
+) -> dict:
     failures = []
     if len(rows) != expected_n:
         failures.append({"hash": None, "problems": [f"{name} row count is {len(rows)}, expected {expected_n}"]})
@@ -346,9 +368,14 @@ def validate_sheet(rows: list[dict], expected_n: int, name: str) -> dict:
             problems.append("duplicate hash")
         else:
             seen[digest] = True
+            if expected_hashes is not None and digest not in expected_hashes:
+                problems.append("hash is not in the original sample")
         problems.extend(validate_row(row))
         if problems:
             failures.append({"hash": digest or None, "problems": problems})
+    if expected_hashes is not None:
+        for digest in sorted(expected_hashes - set(seen)):
+            failures.append({"hash": digest, "problems": ["original sample hash missing"]})
     return {"sheet": name, "rows": len(rows), "ok": not failures, "failures": failures}
 
 
@@ -721,14 +748,16 @@ def main() -> int:
     digest = file_sha256(WORKBOOK_PATH)
     if digest != WORKBOOK_SHA256:
         raise SystemExit(f"workbook hash {digest} does not match the pin {WORKBOOK_SHA256}")
+    sample_hashes = load_sample_hashes()
     main_rows = read_sheet(WORKBOOK_PATH, "main_sample")
     audit_rows = read_sheet(WORKBOOK_PATH, "flag_audit")
-    main_check = validate_sheet(main_rows, MAIN_N, "main_sample")
-    audit_check = validate_sheet(audit_rows, AUDIT_N, "flag_audit")
+    main_check = validate_sheet(main_rows, MAIN_N, "main_sample", set(sample_hashes["main_sample"]))
+    audit_check = validate_sheet(audit_rows, AUDIT_N, "flag_audit", set(sample_hashes["flag_audit"]))
     ok = main_check["ok"] and audit_check["ok"]
     payload = {
         "dataset_revision": DATASET_REVISION,
         "workbook_sha256": digest,
+        "unlabelled_workbook_sha256": UNLABELLED_WORKBOOK_SHA256,
         "seed": SEED,
         "paths": paths,
         "second_rater": "PENDING" if second is None else str(second),

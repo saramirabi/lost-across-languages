@@ -5,13 +5,17 @@ import math
 import pytest
 
 from lal.study1_stats import (
+    AUDIT_N,
+    MAIN_N,
     Z95,
     bootstrap_kappa_ci,
     choose_c2,
     cohens_kappa,
     confusion_matrix,
+    load_sample_hashes,
     raw_agreement,
     validate_row,
+    validate_sheet,
     wilson_fpc_interval,
     wilson_interval,
 )
@@ -114,7 +118,7 @@ def test_validate_missing_keep_and_turn_rules():
             "n_user_turns": 4,
         }
     )
-    assert "FIRST_SWITCH_TURN below 2 for a between-turn switch" in early
+    assert any(item.startswith("FIRST_SWITCH_TURN below 2 for a between-turn switch") for item in early)
     too_late = validate_row(
         {
             "KEEP": "yes",
@@ -139,3 +143,25 @@ def test_validate_missing_keep_and_turn_rules():
     )
     assert ok == []
     assert math.isfinite(wilson_interval(1, 3)["low"])
+
+
+def test_original_sample_hashes_are_disjoint():
+    loaded = load_sample_hashes()
+    assert len(loaded["main_sample"]) == MAIN_N
+    assert len(set(loaded["main_sample"])) == MAIN_N
+    assert len(loaded["flag_audit"]) == AUDIT_N
+    assert len(set(loaded["flag_audit"])) == AUDIT_N
+    assert set(loaded["main_sample"]).isdisjoint(loaded["flag_audit"])
+
+
+def test_validate_sheet_rejects_a_replaced_hash():
+    row = {
+        "conversation_hash": "not-in-the-sample",
+        "KEEP": "no",
+        "EXCLUDE_REASON": "other",
+    }
+    result = validate_sheet([row], 1, "main_sample", {"original-hash"})
+    assert result["ok"] is False
+    problems = {item["hash"]: item["problems"] for item in result["failures"]}
+    assert "hash is not in the original sample" in problems["not-in-the-sample"]
+    assert problems["original-hash"] == ["original sample hash missing"]
