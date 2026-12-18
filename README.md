@@ -7,3 +7,7 @@ This project studies whether an instruction given to a language model in one lan
 ### Step 1 — Extract Persian candidates
 
 Run `.venv/bin/python scripts/01_extract_persian.py`. It writes `data/raw/wildchat_persian_labelled.jsonl` and `data/raw/wildchat_other_with_persian_turns.jsonl`, and writes counts to `results/step01_counts.json`.
+
+### Step 5 — Select seed conversations
+
+Run `.venv/bin/python scripts/05_select_seed_conversations.py` on a machine where LM Studio is serving `http://127.0.0.1:1234` and the Step 1 Persian file is present. The exact steps are in `docs/step05_lmstudio.md`. The script does not call a paid API. The review workbook stays in `data/interim/` and is not committed.

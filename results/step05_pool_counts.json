@@ -1,0 +1,20 @@
+{
+  "dataset_revision": "f12f35c1a0a6084770f68fa40a6167d36b1984e1",
+  "source": "data/raw/wildchat_persian_labelled.jsonl",
+  "input_sha256": "3331e3909a3876b1cd5df48b32d371a2fcf98aee5aa5ba063ade750e61bcd8dd",
+  "llm_seed": 1234,
+  "sample_seed": 1234,
+  "temperature": 0,
+  "filters": {
+    "after_load": 3913,
+    "after_valid_hash": 3913,
+    "after_dedup": 3838,
+    "after_language_persian": 3838,
+    "after_non_toxic": 3838,
+    "after_at_least_two_user_turns": 2268,
+    "after_exclude_translation_or_rewrite": 1857,
+    "after_exclude_not_persian": 1841
+  },
+  "topics": "PENDING",
+  "lmstudio": "not_reachable"
+}
