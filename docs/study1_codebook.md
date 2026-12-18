@@ -1,0 +1,39 @@
+# Study 1 codebook
+
+- row_id: Row number in this sorted sheet, starting at 1.
+- conversation_hash: WildChat conversation_hash of this conversation.
+- source: persian_labelled if the row came from the Persian-labelled file, otherwise other_labelled.
+- wildchat_language: WildChat conversation-level language field.
+- model: WildChat model name.
+- n_user_turns: Number of user turns in the conversation.
+- clean_labels: Script label of each user turn after cleaning, joined with ' > '.
+- flags: Comma-separated Stage 4 flags, or empty if none.
+- auto_switch_type: Suggested type from cleaned labels. between_turns if cleaned fa/en turns switch, intra_sentential if any cleaned user turn is mixed, both if both.
+- auto_direction: Direction of the first cleaned fa/en switch, fa_to_en or en_to_fa, or mixed_only when there is no fa/en switch.
+- auto_first_switch_turn: 1-based index of the user turn after which the first fa/en change happens, or the index of the first mixed turn when auto_direction is mixed_only.
+- KEEP: Your include decision. Allowed values: yes, no.
+- KEEP value yes: Include this conversation in Study 1.
+- KEEP value no: Exclude this conversation from Study 1.
+- SWITCH_TYPE: Kind of language switch you see. Allowed values: between_turns, intra_sentential, both.
+- SWITCH_TYPE value between_turns: The switch is between user turns.
+- SWITCH_TYPE value intra_sentential: A user turn mixes Persian-script and Latin inside the turn.
+- SWITCH_TYPE value both: The conversation has both a between-turn switch and an intra-sentential mix.
+- DIRECTION: Direction of the switch. Allowed values: fa_to_en, en_to_fa, both.
+- DIRECTION value fa_to_en: Persian-script to English.
+- DIRECTION value en_to_fa: English to Persian-script.
+- DIRECTION value both: The conversation switches in both directions.
+- FIRST_SWITCH_TURN: 1-based index of the user turn where you place the first switch. Whole number from 1 to 50.
+- INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, mixed, other.
+- INSERTED value technical_term: A technical term was inserted.
+- INSERTED value named_entity: A name or named entity was inserted.
+- INSERTED value whole_clause: A whole clause was inserted.
+- INSERTED value mixed: More than one of these kinds was inserted.
+- INSERTED value other: Something else was inserted.
+- NOTES: Free text for anything the other columns do not capture.
+- U1 to U10: Original text of user turns 1 to 10, each cut to 1000 characters.
+- flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, or into Farsi.
+- flag_pasted: A user turn has more than 200 words, or more than 70 percent of its characters are inside quotation marks (straight double quotes, curly quotes, or guillemets) or on lines that start with >.
+- flag_code_removed: Cleaning removed a fenced code block, inline code, a URL, an email address, or a code-like line from a user turn.
+- flag_not_persian: The WildChat language is Arabic, Urdu, or Hebrew, or a user turn contains an Urdu letter ے ں ٹ ڈ ڑ ھ or the Arabic letter ة.
+- Sort: Rows with no flags come first, then n_user_turns from largest to smallest, then conversation_hash.
+- Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, and lines that are more than 15 percent the symbols {}();=<>[]/\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div. Then relabel with the Step 1 script rule at ratio 0.8.

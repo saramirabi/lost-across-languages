@@ -1,0 +1,43 @@
+{
+  "after_stage1_load": 4783,
+  "after_stage1_dedup": 4707,
+  "after_stage1_drop_toxic": 4707,
+  "after_stage2_candidate_pool": 1331,
+  "after_stage3_candidate_pool": 1331,
+  "after_stage4_keep_clean_switch_or_mix": 1258,
+  "after_stage5_sheet_rows": 1258,
+  "stage1_persian_labelled_loaded": 3913,
+  "stage1_other_labelled_loaded": 870,
+  "stage1_duplicate_rows_dropped": 76,
+  "stage1_toxic_rows_dropped": 0,
+  "stage2_persian_labelled_kept": 825,
+  "stage2_other_labelled_kept": 506,
+  "stage3_on_candidate_pool": {
+    "records_with_removal": 197,
+    "fenced_code": 0,
+    "inline_code": 4,
+    "url_or_email": 81,
+    "code_like_line": 138
+  },
+  "stage4_dropped_no_clean_switch_or_mix": 73,
+  "stage4_dropped_because_switch_or_mix_disappeared": 23,
+  "stage4_dropped_never_had_switch_or_mix": 50,
+  "flags_before_clean_filter": {
+    "flag_translation": 434,
+    "flag_pasted": 351,
+    "flag_code_removed": 197,
+    "flag_not_persian": 104,
+    "no_flags": 623
+  },
+  "flags_on_kept": {
+    "flag_translation": 422,
+    "flag_pasted": 324,
+    "flag_code_removed": 167,
+    "flag_not_persian": 54,
+    "no_flags": 621
+  },
+  "kept_by_source": {
+    "persian_labelled": 808,
+    "other_labelled": 450
+  }
+}
