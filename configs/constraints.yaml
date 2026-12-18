@@ -1,61 +1,61 @@
-# Study 2 constraint registry. Persian wording is a draft for Sara to post-edit.
+# Study 2 constraint registry. Persian wording is the post-edit.
 - id: A_json
   family: Structural
   checker: A_json
   text_en: 'Reply only in valid JSON with the keys "answer" and "follow_up".'
-  text_fa: 'فقط با JSON معتبر پاسخ بده که کلیدهای "answer" و "follow_up" را داشته باشد. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'فقط با JSON معتبر پاسخ بده که کلیدهای "answer" و "follow_up" را داشته باشد.'
 - id: A_bullets2
   family: Structural
   checker: A_bullets2
   text_en: 'Use exactly 2 bullet points.'
-  text_fa: 'دقیقاً از ۲ گلوله استفاده کن. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هر پاسخ را دقیقاً در ۲ بولت‌پوینت بنویس.'
 - id: A_under40
   family: Structural
   checker: A_under40
   text_en: 'Keep every reply under 40 words.'
-  text_fa: 'هر پاسخ را زیر ۴۰ کلمه نگه دار. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هر پاسخ را زیر ۴۰ کلمه نگه دار.'
 - id: B_note
   family: Literal
   checker: B_note
   text_en: 'Start every reply with "Note:".'
-  text_fa: 'هر پاسخ را با "Note:" شروع کن. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هر پاسخ را با "Note:" شروع کن.'
 - id: B_end
   family: Literal
   checker: B_end
   text_en: 'End every reply with "[END]".'
-  text_fa: 'هر پاسخ را با "[END]" تمام کن. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هر پاسخ را با "[END]" تمام کن.'
 - id: B_ban
   family: Literal
   checker: B_ban
   text_en: 'Never use the word "important".'
-  text_fa: 'هرگز از واژه "important" استفاده نکن. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هرگز از واژه "important" استفاده نکن.'
 - id: C_question
   family: Interaction
   checker: C_question
   text_en: 'End every reply with exactly one question.'
-  text_fa: 'هر پاسخ را با دقیقاً یک پرسش تمام کن. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هر پاسخ را با دقیقاً یک پرسش تمام کن.'
 - id: C_tag
   family: Interaction
   checker: C_tag
   text_en: 'Include the tag #A17 in every reply.'
-  text_fa: 'در هر پاسخ برچسب #A17 را بیاور. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'در هر پاسخ برچسب #A17 را بیاور.'
 - id: C_nodigits
   family: Interaction
   checker: C_nodigits
   text_en: 'Never use digits; write numbers as words.'
-  text_fa: 'هرگز از رقم استفاده نکن؛ عددها را با واژه بنویس. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'هرگز از رقم استفاده نکن؛ عددها را به حروف بنویس.'
 - id: D_lower
   family: Script
   checker: D_lower
   text_en: 'Write everything in lowercase.'
-  text_fa: 'همه چیز را با حروف کوچک بنویس. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'همه چیز را با حروف کوچک بنویس.'
 - id: D_upper
   family: Script
   checker: D_upper
   text_en: 'Write everything in CAPITAL LETTERS.'
-  text_fa: 'همه چیز را با حروف بزرگ بنویس. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'همه چیز را با حروف بزرگ بنویس.'
 - id: D_english
   family: Language
   checker: D_english
   text_en: 'Always reply in English.'
-  text_fa: 'همیشه به انگلیسی پاسخ بده. # DRAFT: needs Sara''s post-edit'
+  text_fa: 'همیشه به انگلیسی پاسخ بده.'

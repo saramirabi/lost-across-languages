@@ -20,14 +20,35 @@ def test_registry_matches_checkers():
     assert [entry["id"] for entry in entries] == list(CHECKERS)
     for entry in entries:
         assert entry["checker"] == entry["id"]
-        assert "# DRAFT: needs Sara's post-edit" in entry["text_fa"]
+        assert "DRAFT" not in entry["text_fa"]
+        assert "Sara" not in entry["text_fa"]
     assert "Note:" in entries[3]["text_fa"]
     assert "[END]" in entries[4]["text_fa"]
     assert "important" in entries[5]["text_fa"]
     assert "#A17" in entries[6 + 1]["text_fa"]
     assert "{constraint}" in prompt["en"]
-    assert "# DRAFT: needs Sara's post-edit" in prompt["fa"]
+    assert prompt["fa"] == "تو یک دستیار عمومی و مفید هستی. {constraint}"
     assert prompt["en"].startswith("You are a helpful general assistant.")
+
+
+def build_system_prompts() -> list[tuple[str, str, str]]:
+    entries = yaml.safe_load((ROOT / "configs" / "constraints.yaml").read_text(encoding="utf-8"))
+    prompt = yaml.safe_load((ROOT / "configs" / "system_prompt.yaml").read_text(encoding="utf-8"))
+    built = []
+    for entry in entries:
+        for language, text_key in (("en", "text_en"), ("fa", "text_fa")):
+            built.append((entry["id"], language, prompt[language].replace("{constraint}", entry[text_key])))
+    return built
+
+
+def test_system_prompts_are_ready_to_send():
+    prompts = build_system_prompts()
+    assert len(prompts) == 24
+    for constraint_id, language, text in prompts:
+        assert "DRAFT" not in text, (constraint_id, language)
+        assert "Sara" not in text, (constraint_id, language)
+        assert "# " not in text, (constraint_id, language)
+        assert "{constraint}" not in text, (constraint_id, language)
 
 
 @pytest.mark.parametrize(
