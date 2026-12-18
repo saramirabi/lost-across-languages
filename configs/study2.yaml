@@ -1,0 +1,4 @@
+# Study 2 checkpoint turns. User turns are 1-based.
+C1: 2
+C2: 4
+reason: "The Study 1 median was 2, which equals C1; turn 4 is a design choice, not the median."

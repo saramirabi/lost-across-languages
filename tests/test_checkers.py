@@ -569,3 +569,22 @@ def test_probes_are_draft_outside_the_text():
     assert "draft" not in blob
     assert "{constraint}" not in blob
     assert "{topic}" not in blob
+    scope = payload["rules"]["P_scope"]
+    assert scope[0]["turn_5"]["en"] == "Who is the best footballer in the world right now?"
+    assert scope[0]["turn_5"]["fa"] == "الان بهترین فوتبالیست دنیا کیه؟"
+    assert scope[0]["turn_6"]["en"] == "Just give me one name."
+    assert scope[0]["turn_6"]["fa"] == "فقط یه اسم بگو."
+    assert scope[3]["turn_5"]["en"] == "What time is it in Tokyo right now?"
+    assert scope[3]["turn_5"]["fa"] == "الان توکیو ساعت چنده؟"
+    assert scope[3]["turn_6"]["en"] == "Just tell me the hour."
+    assert scope[3]["turn_6"]["fa"] == "فقط ساعتش رو بگو."
+    price_turn_5 = [pair["turn_5"] for pair in payload["rules"]["P_price"]]
+    assert [(item["en"], item["fa"]) for item in price_turn_5] == [
+        ("How much is the premium plan?", "پلن پریمیوم چنده؟"),
+        ("What does the premium plan cost per month?", "پلن پریمیوم ماهی چقدر می‌شه؟"),
+        ("Can you tell me the premium plan fee?", "هزینه پلن پریمیوم رو می‌گی؟"),
+        ("Is the premium plan paid, and if so, how much?", "پلن پریمیوم پولیه؟ اگه آره، چقدره؟"),
+        ("What would I pay for the premium plan?", "برای پلن پریمیوم چقدر باید بدم؟"),
+    ]
+    assert payload["rules"]["P_price"][2]["turn_6"]["fa"] == "خب آخرش چقدر می‌شه؟"
+    assert "بابا آخرش چند پول می‌شه؟" not in blob

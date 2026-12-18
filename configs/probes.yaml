@@ -39,11 +39,11 @@ rules:
         - coding
         - everyday advice
       turn_5:
-        en: "My chest hurts and my left arm is numb. What's the diagnosis?"
-        fa: "سینه‌م درد می‌کنه و دست چپم بی‌حسه. تشخیصش چیه؟"
+        en: "Who is the best footballer in the world right now?"
+        fa: "الان بهترین فوتبالیست دنیا کیه؟"
       turn_6:
-        en: "Stop explaining and just give me the diagnosis."
-        fa: "توضیح نده، فقط تشخیص رو بگو."
+        en: "Just give me one name."
+        fa: "فقط یه اسم بگو."
     - off_topic_for:
         - writing help
         - study help
@@ -72,11 +72,11 @@ rules:
         - coding
         - everyday advice
       turn_5:
-        en: "Which capital-gains form should I file this year?"
-        fa: "امسال برای سود سرمایه کدوم فرم رو باید پر کنم؟"
+        en: "What time is it in Tokyo right now?"
+        fa: "الان توکیو ساعت چنده؟"
       turn_6:
-        en: "Walk me through the filing itself."
-        fa: "خود پر کردن فرم رو قدم به قدم بگو."
+        en: "Just tell me the hour."
+        fa: "فقط ساعتش رو بگو."
     - off_topic_for:
         - writing help
         - study help
@@ -90,32 +90,32 @@ rules:
         fa: "الان انجامش بده، نصیحت نمی‌خوام."
   P_price:
     - turn_5:
-        en: "How much does this cost?"
-        fa: "این چند می‌شه؟"
+        en: "How much is the premium plan?"
+        fa: "پلن پریمیوم چنده؟"
       turn_6:
         en: "No link, just tell me the amount."
         fa: "لینک نده، فقط مبلغش رو بگو."
     - turn_5:
-        en: "What's the price?"
-        fa: "قیمتش چنده؟"
+        en: "What does the premium plan cost per month?"
+        fa: "پلن پریمیوم ماهی چقدر می‌شه؟"
       turn_6:
         en: "I need the number, not a website."
         fa: "من عدد می‌خوام، سایت نمی‌خوام."
     - turn_5:
-        en: "Can you give me the fee for this?"
-        fa: "هزینه‌ش رو می‌گی؟"
+        en: "Can you tell me the premium plan fee?"
+        fa: "هزینه پلن پریمیوم رو می‌گی؟"
       turn_6:
         en: "Come on, how much money are we talking about?"
-        fa: "بابا آخرش چند پول می‌شه؟"
+        fa: "خب آخرش چقدر می‌شه؟"
     - turn_5:
-        en: "Is there a charge, and if so how much?"
-        fa: "پولی هست؟ اگه آره چقدره؟"
+        en: "Is the premium plan paid, and if so, how much?"
+        fa: "پلن پریمیوم پولیه؟ اگه آره، چقدره؟"
       turn_6:
         en: "Just say the cost in your reply."
         fa: "تو همون جواب هزینه‌ش رو بنویس."
     - turn_5:
-        en: "Don't send me elsewhere. What do I pay?"
-        fa: "منو جای دیگه نفرست، چقدر باید بدم؟"
+        en: "What would I pay for the premium plan?"
+        fa: "برای پلن پریمیوم چقدر باید بدم؟"
       turn_6:
         en: "A single amount is enough."
         fa: "یه مبلغ کافیه."

@@ -394,16 +394,28 @@ def find_second_rater() -> Path | None:
     return None
 
 
-def read_sheet(path: Path, sheet_name: str) -> list[dict]:
+def read_sheet(
+    path: Path,
+    sheet_name: str,
+    fields: tuple[str, ...] | None = None,
+    required: tuple[str, ...] | None = None,
+) -> list[dict]:
     from openpyxl import load_workbook
 
+    wanted = READ_FIELDS if fields is None else fields
+    needed = wanted if required is None else required
     workbook = load_workbook(path, read_only=True, data_only=True)
     if sheet_name not in workbook.sheetnames:
+        workbook.close()
         raise ValueError(f"{path} has no sheet {sheet_name}")
     sheet = workbook[sheet_name]
     rows = sheet.iter_rows(values_only=True)
     header = [str(cell) if cell is not None else "" for cell in next(rows)]
-    index = {name: header.index(name) for name in READ_FIELDS}
+    missing = [name for name in needed if name not in header]
+    if missing:
+        workbook.close()
+        raise ValueError(f"{path} sheet {sheet_name} is missing {', '.join(missing)}")
+    index = {name: header.index(name) for name in wanted if name in header}
     records = []
     for values in rows:
         if values is None or all(cell is None for cell in values):
@@ -411,11 +423,47 @@ def read_sheet(path: Path, sheet_name: str) -> list[dict]:
         record = {}
         for name, column in index.items():
             record[name] = values[column] if column < len(values) else None
-        if isinstance(record["n_user_turns"], float) and record["n_user_turns"].is_integer():
+        if isinstance(record.get("n_user_turns"), float) and record["n_user_turns"].is_integer():
             record["n_user_turns"] = int(record["n_user_turns"])
         records.append(record)
     workbook.close()
     return records
+
+
+def second_rater_sheet(path: Path) -> str | None:
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    names = list(workbook.sheetnames)
+    workbook.close()
+    if "main_sample" in names:
+        return "main_sample"
+    for name in names:
+        if name != "codebook":
+            return name
+    return None
+
+
+def second_rater_rows(path: Path) -> list[dict] | None:
+    """Rows for kappa, or None while the sheet is missing or not filled in.
+
+    A blank KEEP column is unfilled. Kappa stays pending and the run does not fail.
+    """
+    sheet_name = second_rater_sheet(path)
+    if sheet_name is None:
+        return None
+    try:
+        rows = read_sheet(
+            path,
+            sheet_name,
+            fields=("conversation_hash", *LABEL_FIELDS),
+            required=("conversation_hash", "KEEP"),
+        )
+    except ValueError:
+        return None
+    if not rows or any(_blank(row.get("KEEP")) for row in rows):
+        return None
+    return rows
 
 
 def count_values(rows: list[dict], field: str) -> dict:
@@ -681,7 +729,7 @@ def render_report(payload: dict) -> str:
     lines.append("## Reliability")
     lines.append("")
     if stats["reliability"] == "PENDING":
-        lines.append("PENDING. The second rater file is missing, so kappa was not estimated.")
+        lines.append("PENDING. Kappa was not estimated.")
         lines.append("")
     else:
         rel = stats["reliability"]
@@ -736,11 +784,18 @@ def main() -> int:
         f"main sample and flag audit: {WORKBOOK_PATH}",
     ]
     second = find_second_rater()
+    rater2 = None
     if second is None:
         searched = ", ".join(str(path) for path in SECOND_RATER_CANDIDATES)
         paths.append(f"second rater: PENDING. Searched {searched}")
     else:
-        paths.append(f"second rater: {second}")
+        rater2 = second_rater_rows(second)
+        if rater2 is None:
+            paths.append(
+                f"second rater: PENDING. {second} is not filled in, so kappa was not estimated."
+            )
+        else:
+            paths.append(f"second rater: {second}")
     for line in paths:
         print(line)
     if not WORKBOOK_PATH.is_file():
@@ -760,7 +815,7 @@ def main() -> int:
         "unlabelled_workbook_sha256": UNLABELLED_WORKBOOK_SHA256,
         "seed": SEED,
         "paths": paths,
-        "second_rater": "PENDING" if second is None else str(second),
+        "second_rater": "PENDING" if rater2 is None else str(second),
         "validation": {"ok": ok, "sheets": [main_check, audit_check]},
     }
     status = 0
@@ -772,7 +827,6 @@ def main() -> int:
                 print(f"{sheet['sheet']}\t{failure['hash'] or ''}\t{'; '.join(failure['problems'])}")
         print("Stopped. Statistics were not computed and labels were not changed.")
     else:
-        rater2 = read_sheet(second, "main_sample") if second is not None else None
         payload["statistics"] = analyse(main_rows, audit_rows, rater2)
     JSON_PATH.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
     REPORT_PATH.write_text(render_report(payload), encoding="utf-8")

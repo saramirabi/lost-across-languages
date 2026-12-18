@@ -1,8 +1,10 @@
 """Unit tests for the Study 1 Wilson intervals and Cohen's kappa."""
 
 import math
+from pathlib import Path
 
 import pytest
+import yaml
 
 from lal.study1_stats import (
     AUDIT_N,
@@ -14,11 +16,14 @@ from lal.study1_stats import (
     confusion_matrix,
     load_sample_hashes,
     raw_agreement,
+    second_rater_rows,
     validate_row,
     validate_sheet,
     wilson_fpc_interval,
     wilson_interval,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_wilson_zero_and_one_have_closed_forms():
@@ -152,6 +157,42 @@ def test_original_sample_hashes_are_disjoint():
     assert len(loaded["flag_audit"]) == AUDIT_N
     assert len(set(loaded["flag_audit"])) == AUDIT_N
     assert set(loaded["main_sample"]).isdisjoint(loaded["flag_audit"])
+
+
+def test_blank_second_rater_stays_pending(tmp_path):
+    from openpyxl import Workbook
+
+    path = tmp_path / "study1_second_rater.xlsx"
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "main_sample"
+    sheet.append(["conversation_hash", "KEEP", "SWITCH_TYPE", "turn_1"])
+    sheet.append(["abc", None, None, "hello"])
+    sheet.append(["def", None, None, "سلام"])
+    book.save(path)
+    book.close()
+    assert second_rater_rows(path) is None
+
+    filled = tmp_path / "filled.xlsx"
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "main_sample"
+    sheet.append(["conversation_hash", "KEEP"])
+    sheet.append(["abc", "yes"])
+    sheet.append(["def", "no"])
+    book.save(filled)
+    book.close()
+    rows = second_rater_rows(filled)
+    assert [row["KEEP"] for row in rows] == ["yes", "no"]
+
+
+def test_study2_c2_is_a_design_choice():
+    config = yaml.safe_load((ROOT / "configs" / "study2.yaml").read_text(encoding="utf-8"))
+    assert config["C1"] == 2
+    assert config["C2"] == 4
+    assert config["reason"] == (
+        "The Study 1 median was 2, which equals C1; turn 4 is a design choice, not the median."
+    )
 
 
 def test_validate_sheet_rejects_a_replaced_hash():

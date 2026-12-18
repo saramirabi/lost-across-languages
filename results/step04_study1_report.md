@@ -4,7 +4,7 @@
 
 - dataset revision f12f35c1a0a6084770f68fa40a6167d36b1984e1
 - main sample and flag audit: /agent/repos/lost-across-languages/data/interim/study1_labelling.xlsx
-- second rater: PENDING. Searched /agent/repos/lost-across-languages/data/interim/study1_second_rater.xlsx, /agent/repos/lost-across-languages/data/interim/study1_rater2.xlsx, /agent/repos/lost-across-languages/data/labels/study1_second_rater.xlsx, /agent/repos/lost-across-languages/data/labels/study1_rater2.xlsx
+- second rater: PENDING. /agent/repos/lost-across-languages/data/interim/study1_second_rater.xlsx is not filled in, so kappa was not estimated.
 
 ## Main sample
 
@@ -120,7 +120,7 @@ The median is not a whole number from 3 to 5. No C2 value was chosen. Please cho
 
 ## Reliability
 
-PENDING. The second rater file is missing, so kappa was not estimated.
+PENDING. Kappa was not estimated.
 
 ## Flag audit precision
 
