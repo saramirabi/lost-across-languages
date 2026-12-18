@@ -10,30 +10,47 @@
 - flags: Comma-separated Stage 4 flags, or empty if none.
 - auto_switch_type: Suggested type from cleaned labels. between_turns if cleaned fa/en turns switch, intra_sentential if any cleaned user turn is mixed, both if both.
 - auto_direction: Direction of the first cleaned fa/en switch, fa_to_en or en_to_fa, or mixed_only when there is no fa/en switch.
-- auto_first_switch_turn: 1-based index of the user turn after which the first fa/en change happens, or the index of the first mixed turn when auto_direction is mixed_only.
+- auto_first_switch_turn: 1-based index of the first user turn in the new language (en > fa gives 2). For mixed_only, the first mixed turn. For both, the earlier of that switch turn and the first mixed turn.
+- auto_first_event: switch if auto_first_switch_turn is the new-language turn, mix if it is the first mixed turn.
 - KEEP: Your include decision. Allowed values: yes, no.
 - KEEP value yes: Include this conversation in Study 1.
 - KEEP value no: Exclude this conversation from Study 1.
+- EXCLUDE_REASON: Why KEEP is no. Allowed values: code_or_log, pasted_text, translation_or_rewrite, not_persian, finglish_only, no_real_switch, other. Leave blank when KEEP is yes.
+- EXCLUDE_REASON value code_or_log: The switch is only code, a path, or a log.
+- EXCLUDE_REASON value pasted_text: The turn is a pasted passage.
+- EXCLUDE_REASON value translation_or_rewrite: The request is a translation or rewrite.
+- EXCLUDE_REASON value not_persian: The conversation is not Persian.
+- EXCLUDE_REASON value finglish_only: The Latin text is only Finglish.
+- EXCLUDE_REASON value no_real_switch: There is no real language switch.
+- EXCLUDE_REASON value other: Another reason.
 - SWITCH_TYPE: Kind of language switch you see. Allowed values: between_turns, intra_sentential, both.
 - SWITCH_TYPE value between_turns: The switch is between user turns.
 - SWITCH_TYPE value intra_sentential: A user turn mixes Persian-script and Latin inside the turn.
 - SWITCH_TYPE value both: The conversation has both a between-turn switch and an intra-sentential mix.
-- DIRECTION: Direction of the switch. Allowed values: fa_to_en, en_to_fa, both.
+- DIRECTION: Direction of the switch. Allowed values: fa_to_en, en_to_fa, both, mixed_only.
 - DIRECTION value fa_to_en: Persian-script to English.
 - DIRECTION value en_to_fa: English to Persian-script.
 - DIRECTION value both: The conversation switches in both directions.
-- FIRST_SWITCH_TURN: 1-based index of the user turn where you place the first switch. Whole number from 1 to 50.
-- INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, mixed, other.
+- DIRECTION value mixed_only: There is a mixed turn and no fa/en switch.
+- FINGLISH: Whether the Latin text is Finglish. Allowed values: yes, no.
+- FINGLISH value yes: The Latin material is Finglish.
+- FINGLISH value no: The Latin material is not Finglish.
+- FIRST_SWITCH_TURN: 1-based index of the first user turn in the new language. Whole number from 1 to 50.
+- INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, quoted_content, mixed, other.
 - INSERTED value technical_term: A technical term was inserted.
 - INSERTED value named_entity: A name or named entity was inserted.
 - INSERTED value whole_clause: A whole clause was inserted.
+- INSERTED value quoted_content: Quoted content was inserted.
 - INSERTED value mixed: More than one of these kinds was inserted.
 - INSERTED value other: Something else was inserted.
 - NOTES: Free text for anything the other columns do not capture.
 - U1 to U10: Original text of user turns 1 to 10, each cut to 1000 characters.
-- flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, or into Farsi.
+- flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, into Farsi, بازنویسی, ویرایش کن, rewrite, paraphrase, proofread, rephrase, or به optionally followed by زبان and then انگلیسی, انگلسی, فارسی, or عربی.
 - flag_pasted: A user turn has more than 200 words, or more than 70 percent of its characters are inside quotation marks (straight double quotes, curly quotes, or guillemets) or on lines that start with >.
 - flag_code_removed: Cleaning removed a fenced code block, inline code, a URL, an email address, or a code-like line from a user turn.
+- flag_log_or_code_inline: Cleaning removed a file path, a log line, or a code-like token (symbols {}()[]=<>;, a dotted identifier, snake_case, or camelCase). Plain words such as arch linux, QEMU, and evanescent field stay.
 - flag_not_persian: The WildChat language is Arabic, Urdu, or Hebrew, or a user turn contains an Urdu letter ے ں ٹ ڈ ڑ ھ or the Arabic letter ة.
-- Sort: Rows with no flags come first, then n_user_turns from largest to smallest, then conversation_hash.
-- Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, and lines that are more than 15 percent the symbols {}();=<>[]/\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div. Then relabel with the Step 1 script rule at ratio 0.8.
+- flag_finglish: A user turn labelled en or mixed is one Finglish token, or it has at least two Finglish tokens and one of them is not an ordinary English word (man, to, are, na, ba, va, ham, ye). A turn longer than 40 tokens needs two different words of that second kind. All-caps tokens of up to 5 letters are skipped. The script label is not changed.
+- Sheets: main_sample is 300 no-flag rows, stratified by auto_switch_type with seed 1234 and then shuffled with seed 1234. flag_audit is up to 12 rows from each of five flag groups with seed 1234. all_candidates lists every kept row with no label columns.
+- Sort: all_candidates has rows with no flags first, then n_user_turns from largest to smallest, then conversation_hash. main_sample is not sorted by length.
+- Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, lines that are more than 15 percent the symbols {}();=<>[]/\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div, plus file paths, log lines, and code-like tokens. Then relabel with the Step 1 script rule at ratio 0.8.

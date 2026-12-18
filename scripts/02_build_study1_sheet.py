@@ -59,19 +59,57 @@ TRANSLATION_PHRASES = (
     "into persian",
     "to persian",
     "into farsi",
+    "بازنویسی",
+    "ویرایش کن",
+    "rewrite",
+    "paraphrase",
+    "proofread",
+    "rephrase",
 )
+TRANSLATION_RE = re.compile(r"به (?:زبان )?(?:انگلیسی|انگلسی|فارسی|عربی)")
 FLAG_ORDER = (
     "flag_translation",
     "flag_pasted",
     "flag_code_removed",
+    "flag_log_or_code_inline",
     "flag_not_persian",
+    "flag_finglish",
 )
+FINGLISH_WORDS = frozenset(
+    """
+    slm salam salaam mrc merci mersi mamnoon mamnun chetori khubi khoobi
+    man to mikham mikhay mikhad mikhayd chera chi chiye chie lotfan
+    bebakhshid dorost kon bede begoo begu mishe nemishe nmishe nemidonam
+    midoonam nemidunam midunam bara baraye ba va ham ye yek kheili kheyli
+    khob khoob are areh na inja unja oonja alan khubam khobam moteshakeram
+    tashakor mikonam mikoni mikone bokon nakon hast hastam chizi chiz
+    oon ino ono koja chetor chejuri chejoori agar vali ama chon ro
+    ra az dar bayad mitoonam mitunam mitooni mituni khoobe khube
+    bale baleh khodam khodet khodesh shoma emrooz emruz farda diruz dirooz
+    doost joon fekr dars ketab harf begir cheghadr cheghad chand
+    ghalat eshtebah azizam zendegi khodahafez dorood inke mikhaym mikhan
+    """.split()
+)
+AMBIGUOUS_FINGLISH = frozenset({"man", "to", "are", "na", "ba", "va", "ham", "ye"})
+CODE_REMOVED_KEYS = ("fenced_code", "inline_code", "url_or_email", "code_like_line")
+LOG_OR_CODE_KEYS = ("log_or_path", "code_token")
 
 FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
 FENCE_OPEN_RE = re.compile(r"```.*\Z", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
+WIN_PATH_RE = re.compile(r"[A-Za-z]:\\[^\s]+")
+UNIX_PATH_RE = re.compile(r"(?:/home|/usr)/[^\s]+")
+LOG_LINE_RE = re.compile(
+    r"""^(?:traceback\b|file "|error\b|exception\b|>>>|\$)""",
+    re.IGNORECASE,
+)
+LINE_NUMBER_RE = re.compile(r"\bline\s+\d+\b", re.IGNORECASE)
+CODE_TOKEN_SYMBOLS = set("{}()[]=<>;")
+DOT_TOKEN_RE = re.compile(r"[A-Za-z]\.[A-Za-z]")
+SNAKE_RE = re.compile(r"[A-Za-z0-9]_[A-Za-z0-9]")
+CAMEL_RE = re.compile(r"[a-z][A-Z]")
 
 CODEBOOK_LINES = [
     "row_id: Row number in this sorted sheet, starting at 1.",
@@ -84,36 +122,53 @@ CODEBOOK_LINES = [
     "flags: Comma-separated Stage 4 flags, or empty if none.",
     "auto_switch_type: Suggested type from cleaned labels. between_turns if cleaned fa/en turns switch, intra_sentential if any cleaned user turn is mixed, both if both.",
     "auto_direction: Direction of the first cleaned fa/en switch, fa_to_en or en_to_fa, or mixed_only when there is no fa/en switch.",
-    "auto_first_switch_turn: 1-based index of the user turn after which the first fa/en change happens, or the index of the first mixed turn when auto_direction is mixed_only.",
+    "auto_first_switch_turn: 1-based index of the first user turn in the new language (en > fa gives 2). For mixed_only, the first mixed turn. For both, the earlier of that switch turn and the first mixed turn.",
+    "auto_first_event: switch if auto_first_switch_turn is the new-language turn, mix if it is the first mixed turn.",
     "KEEP: Your include decision. Allowed values: yes, no.",
     "KEEP value yes: Include this conversation in Study 1.",
     "KEEP value no: Exclude this conversation from Study 1.",
+    "EXCLUDE_REASON: Why KEEP is no. Allowed values: code_or_log, pasted_text, translation_or_rewrite, not_persian, finglish_only, no_real_switch, other. Leave blank when KEEP is yes.",
+    "EXCLUDE_REASON value code_or_log: The switch is only code, a path, or a log.",
+    "EXCLUDE_REASON value pasted_text: The turn is a pasted passage.",
+    "EXCLUDE_REASON value translation_or_rewrite: The request is a translation or rewrite.",
+    "EXCLUDE_REASON value not_persian: The conversation is not Persian.",
+    "EXCLUDE_REASON value finglish_only: The Latin text is only Finglish.",
+    "EXCLUDE_REASON value no_real_switch: There is no real language switch.",
+    "EXCLUDE_REASON value other: Another reason.",
     "SWITCH_TYPE: Kind of language switch you see. Allowed values: between_turns, intra_sentential, both.",
     "SWITCH_TYPE value between_turns: The switch is between user turns.",
     "SWITCH_TYPE value intra_sentential: A user turn mixes Persian-script and Latin inside the turn.",
     "SWITCH_TYPE value both: The conversation has both a between-turn switch and an intra-sentential mix.",
-    "DIRECTION: Direction of the switch. Allowed values: fa_to_en, en_to_fa, both.",
+    "DIRECTION: Direction of the switch. Allowed values: fa_to_en, en_to_fa, both, mixed_only.",
     "DIRECTION value fa_to_en: Persian-script to English.",
     "DIRECTION value en_to_fa: English to Persian-script.",
     "DIRECTION value both: The conversation switches in both directions.",
-    "FIRST_SWITCH_TURN: 1-based index of the user turn where you place the first switch. Whole number from 1 to 50.",
-    "INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, mixed, other.",
+    "DIRECTION value mixed_only: There is a mixed turn and no fa/en switch.",
+    "FINGLISH: Whether the Latin text is Finglish. Allowed values: yes, no.",
+    "FINGLISH value yes: The Latin material is Finglish.",
+    "FINGLISH value no: The Latin material is not Finglish.",
+    "FIRST_SWITCH_TURN: 1-based index of the first user turn in the new language. Whole number from 1 to 50.",
+    "INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, quoted_content, mixed, other.",
     "INSERTED value technical_term: A technical term was inserted.",
     "INSERTED value named_entity: A name or named entity was inserted.",
     "INSERTED value whole_clause: A whole clause was inserted.",
+    "INSERTED value quoted_content: Quoted content was inserted.",
     "INSERTED value mixed: More than one of these kinds was inserted.",
     "INSERTED value other: Something else was inserted.",
     "NOTES: Free text for anything the other columns do not capture.",
     "U1 to U10: Original text of user turns 1 to 10, each cut to 1000 characters.",
-    "flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, or into Farsi.",
+    "flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, into Farsi, بازنویسی, ویرایش کن, rewrite, paraphrase, proofread, rephrase, or به optionally followed by زبان and then انگلیسی, انگلسی, فارسی, or عربی.",
     "flag_pasted: A user turn has more than 200 words, or more than 70 percent of its characters are inside quotation marks (straight double quotes, curly quotes, or guillemets) or on lines that start with >.",
     "flag_code_removed: Cleaning removed a fenced code block, inline code, a URL, an email address, or a code-like line from a user turn.",
+    "flag_log_or_code_inline: Cleaning removed a file path, a log line, or a code-like token (symbols {}()[]=<>;, a dotted identifier, snake_case, or camelCase). Plain words such as arch linux, QEMU, and evanescent field stay.",
     "flag_not_persian: The WildChat language is Arabic, Urdu, or Hebrew, or a user turn contains an Urdu letter ے ں ٹ ڈ ڑ ھ or the Arabic letter ة.",
-    "Sort: Rows with no flags come first, then n_user_turns from largest to smallest, then conversation_hash.",
-    "Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, and lines that are more than 15 percent the symbols {}();=<>[]/\\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div. Then relabel with the Step 1 script rule at ratio 0.8.",
+    "flag_finglish: A user turn labelled en or mixed is one Finglish token, or it has at least two Finglish tokens and one of them is not an ordinary English word (man, to, are, na, ba, va, ham, ye). A turn longer than 40 tokens needs two different words of that second kind. All-caps tokens of up to 5 letters are skipped. The script label is not changed.",
+    "Sheets: main_sample is 300 no-flag rows, stratified by auto_switch_type with seed 1234 and then shuffled with seed 1234. flag_audit is up to 12 rows from each of five flag groups with seed 1234. all_candidates lists every kept row with no label columns.",
+    "Sort: all_candidates has rows with no flags first, then n_user_turns from largest to smallest, then conversation_hash. main_sample is not sorted by length.",
+    "Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, lines that are more than 15 percent the symbols {}();=<>[]/\\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div, plus file paths, log lines, and code-like tokens. Then relabel with the Step 1 script rule at ratio 0.8.",
 ]
 
-HEADER = [
+INFO_HEADER = [
     "row_id",
     "conversation_hash",
     "source",
@@ -125,15 +180,27 @@ HEADER = [
     "auto_switch_type",
     "auto_direction",
     "auto_first_switch_turn",
+    "auto_first_event",
+]
+LABEL_HEADER = [
     "KEEP",
+    "EXCLUDE_REASON",
     "SWITCH_TYPE",
     "DIRECTION",
+    "FINGLISH",
     "FIRST_SWITCH_TURN",
     "INSERTED",
     "NOTES",
-] + [f"U{i}" for i in range(1, 11)]
-
-LABEL_COLUMNS = {12, 13, 14, 15, 16, 17}
+]
+U_HEADER = [f"U{i}" for i in range(1, 11)]
+LIST_VALIDATIONS = {
+    "KEEP": '"yes,no"',
+    "EXCLUDE_REASON": '"code_or_log,pasted_text,translation_or_rewrite,not_persian,finglish_only,no_real_switch,other"',
+    "SWITCH_TYPE": '"between_turns,intra_sentential,both"',
+    "DIRECTION": '"fa_to_en,en_to_fa,both,mixed_only"',
+    "FINGLISH": '"yes,no"',
+    "INSERTED": '"technical_term,named_entity,whole_clause,quoted_content,mixed,other"',
+}
 
 
 def load_step1():
@@ -247,7 +314,67 @@ def clean_user_turn(text: str) -> tuple[str, dict[str, bool]]:
             removals["code_like_line"] = True
             continue
         kept_lines.append(line)
-    return "\n".join(kept_lines), removals
+    cleaned = "\n".join(kept_lines)
+    cleaned, log_hit, token_hit = strip_logs_and_code_tokens(cleaned)
+    removals["log_or_path"] = log_hit
+    removals["code_token"] = token_hit
+    return cleaned, removals
+
+
+def plain_word(text: str) -> bool:
+    return any(char.isalnum() for char in text) and all(char.isalnum() or char in "-'" for char in text)
+
+
+def is_code_token(token: str) -> bool:
+    sentence_edge = set(".,;:!?\"'`")
+    core = token
+    while core and core[0] in sentence_edge:
+        core = core[1:]
+    while core and core[-1] in sentence_edge:
+        core = core[:-1]
+    if not core:
+        return False
+    open_to_close = {"(": ")", "[": "]", "{": "}", "<": ">"}
+    close_brackets = set(open_to_close.values())
+    body = core
+    if body[0] in open_to_close:
+        body = body[1:]
+    if body and body[-1] in close_brackets:
+        body = body[:-1]
+    if body != core and plain_word(body):
+        return False
+    if any(char in CODE_TOKEN_SYMBOLS for char in core):
+        return True
+    if DOT_TOKEN_RE.search(core) or SNAKE_RE.search(core) or CAMEL_RE.search(core):
+        return True
+    return False
+
+
+def strip_logs_and_code_tokens(text: str) -> tuple[str, bool, bool]:
+    log_hit = False
+    token_hit = False
+    cleaned, win_n = WIN_PATH_RE.subn(" ", text)
+    cleaned, unix_n = UNIX_PATH_RE.subn(" ", cleaned)
+    if win_n or unix_n:
+        log_hit = True
+    kept_lines = []
+    for line in cleaned.split("\n"):
+        stripped = line.lstrip()
+        if LOG_LINE_RE.match(stripped) or LINE_NUMBER_RE.search(line):
+            log_hit = True
+            continue
+        kept_lines.append(line)
+    parts = re.split(r"(\s+)", "\n".join(kept_lines))
+    kept_parts = []
+    for part in parts:
+        if part == "" or part.isspace():
+            kept_parts.append(part)
+            continue
+        if is_code_token(part):
+            token_hit = True
+            continue
+        kept_parts.append(part)
+    return "".join(kept_parts), log_hit, token_hit
 
 
 def quote_or_paste_fraction(text: str) -> float:
@@ -281,7 +408,48 @@ def quote_or_paste_fraction(text: str) -> float:
 
 def flag_translation(text: str) -> bool:
     folded = text.casefold()
-    return any(phrase in folded for phrase in TRANSLATION_PHRASES)
+    if any(phrase in folded for phrase in TRANSLATION_PHRASES):
+        return True
+    return TRANSLATION_RE.search(text) is not None
+
+
+def turn_tokens(text: str) -> list[str]:
+    return [raw.lower() for raw in raw_tokens(text)]
+
+
+def raw_tokens(text: str) -> list[str]:
+    tokens = []
+    for raw in text.split():
+        token = raw.strip(".,;:!?\"'`()[]{}<>/\\")
+        if token:
+            tokens.append(token)
+    return tokens
+
+
+def is_finglish_turn(text: str, label: str) -> bool:
+    if label not in ("en", "mixed"):
+        return False
+    tokens = raw_tokens(text)
+    if not tokens:
+        return False
+    hits = []
+    distinctive = []
+    for raw in tokens:
+        key = raw.lower()
+        if key not in FINGLISH_WORDS:
+            continue
+        if raw.isupper() and len(raw) <= 5 and len(tokens) > 1:
+            continue
+        hits.append(key)
+        if key not in AMBIGUOUS_FINGLISH:
+            distinctive.append(key)
+    if len(tokens) == 1:
+        return len(hits) == 1
+    if len(hits) < 2 or not distinctive:
+        return False
+    if len(tokens) > 40:
+        return len(set(distinctive)) >= 2
+    return True
 
 
 def flag_pasted(text: str) -> bool:
@@ -296,10 +464,10 @@ def flag_not_persian_letters(text: str) -> bool:
 
 def first_fa_en_switch(labels: list[str]) -> tuple[str, int] | None:
     kept = [(index, label) for index, label in enumerate(labels) if label in ("fa", "en")]
-    for (left_i, left), (_right_i, right) in zip(kept, kept[1:]):
+    for (_left_i, left), (right_i, right) in zip(kept, kept[1:]):
         if left != right:
             direction = "fa_to_en" if left == "fa" else "en_to_fa"
-            return direction, left_i + 1
+            return direction, right_i + 1
     return None
 
 
@@ -320,15 +488,27 @@ def auto_suggestions(labels: list[str], has_switch_fn) -> dict:
     else:
         switch_type = "intra_sentential"
     switch = first_fa_en_switch(labels)
-    if switch is not None:
+    mix_index = first_mixed_turn(labels)
+    if switch is not None and mix_index is not None:
+        direction, switch_index = switch
+        if switch_index <= mix_index:
+            turn_index = switch_index
+            event = "switch"
+        else:
+            turn_index = mix_index
+            event = "mix"
+    elif switch is not None:
         direction, turn_index = switch
+        event = "switch"
     else:
         direction = "mixed_only"
-        turn_index = first_mixed_turn(labels)
+        turn_index = mix_index
+        event = "mix"
     return {
         "auto_switch_type": switch_type,
         "auto_direction": direction,
         "auto_first_switch_turn": turn_index,
+        "auto_first_event": event,
     }
 
 
@@ -346,12 +526,15 @@ def build_record(row: dict, step1) -> dict:
         "inline_code": False,
         "url_or_email": False,
         "code_like_line": False,
+        "log_or_path": False,
+        "code_token": False,
     }
     flags = []
     language = row.get("language")
     not_persian = language in NOT_PERSIAN_LANGUAGES
     translation = False
     pasted = False
+    finglish = False
     for index, turn in enumerate(turns):
         original = as_text(turn.get("content"))
         stored = labels[index] if index < len(labels) else step1.script_label(original)
@@ -367,6 +550,8 @@ def build_record(row: dict, step1) -> dict:
             pasted = True
         if flag_not_persian_letters(original):
             not_persian = True
+        if is_finglish_turn(original, stored):
+            finglish = True
         cleaned_turns.append(
             {
                 "index": index + 1,
@@ -381,10 +566,14 @@ def build_record(row: dict, step1) -> dict:
         flags.append("flag_translation")
     if pasted:
         flags.append("flag_pasted")
-    if any(removal_any.values()):
+    if any(removal_any[key] for key in CODE_REMOVED_KEYS):
         flags.append("flag_code_removed")
+    if any(removal_any[key] for key in LOG_OR_CODE_KEYS):
+        flags.append("flag_log_or_code_inline")
     if not_persian:
         flags.append("flag_not_persian")
+    if finglish:
+        flags.append("flag_finglish")
     clean_has_switch = step1.has_language_switch(clean_labels)
     clean_has_mixed = "mixed" in clean_labels
     suggestions = {}
@@ -410,6 +599,7 @@ def build_record(row: dict, step1) -> dict:
         "auto_switch_type": suggestions.get("auto_switch_type"),
         "auto_direction": suggestions.get("auto_direction"),
         "auto_first_switch_turn": suggestions.get("auto_first_switch_turn"),
+        "auto_first_event": suggestions.get("auto_first_event"),
         "user_turns": cleaned_turns,
         "conversation": [
             {"role": turn.get("role"), "content": turn.get("content")}
@@ -461,70 +651,40 @@ def xlsx_text(value: object) -> object:
     return "".join(char for char in value if xlsx_char_ok(ord(char)))
 
 
-def write_workbook(records: list[dict]) -> None:
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = "label"
-    header_fill = PatternFill("solid", fgColor="1F4E79")
-    header_font = Font(color="FFFFFF", bold=True)
-    label_header_fill = PatternFill("solid", fgColor="C65911")
-    label_header_font = Font(color="FFFFFF", bold=True)
-    label_fill = PatternFill("solid", fgColor="FFF2CC")
-    wrap = Alignment(wrap_text=True, vertical="top")
-
-    for column, name in enumerate(HEADER, start=1):
-        cell = sheet.cell(1, column, name)
-        cell.alignment = wrap
-        if column in LABEL_COLUMNS:
-            cell.fill = label_header_fill
-            cell.font = label_header_font
-        else:
-            cell.fill = header_fill
-            cell.font = header_font
-
-    for row_index, record in enumerate(records, start=2):
-        user_texts = [turn["content"][:1000] for turn in record["user_turns"][:10]]
-        user_texts.extend([""] * (10 - len(user_texts)))
-        values = [
-            row_index - 1,
-            record["conversation_hash"],
-            record["source"],
-            record["language"],
-            record["model"],
-            record["n_user_turns"],
-            record["clean_labels"],
-            ", ".join(record["flags"]),
-            record["auto_switch_type"],
-            record["auto_direction"],
-            record["auto_first_switch_turn"],
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            *user_texts,
-        ]
-        for column, value in enumerate(values, start=1):
-            cell = sheet.cell(row_index, column, xlsx_text(value))
-            cell.alignment = wrap
-            if column in LABEL_COLUMNS:
-                cell.fill = label_fill
-
-    last_row = max(2, len(records) + 1)
-    validations = [
-        (12, '"yes,no"'),
-        (13, '"between_turns,intra_sentential,both"'),
-        (14, '"fa_to_en,en_to_fa,both"'),
-        (16, '"technical_term,named_entity,whole_clause,mixed,other"'),
+def record_values(record: dict, row_id: int, with_labels: bool) -> list:
+    user_texts = [turn["content"][:1000] for turn in record["user_turns"][:10]]
+    user_texts.extend([""] * (10 - len(user_texts)))
+    info = [
+        row_id,
+        record["conversation_hash"],
+        record["source"],
+        record["language"],
+        record["model"],
+        record["n_user_turns"],
+        record["clean_labels"],
+        ", ".join(record["flags"]),
+        record["auto_switch_type"],
+        record["auto_direction"],
+        record["auto_first_switch_turn"],
+        record["auto_first_event"],
     ]
-    for column, formula in validations:
+    if not with_labels:
+        return info + user_texts
+    blanks = [None] * len(LABEL_HEADER)
+    return info + blanks + user_texts
+
+
+def add_validations(sheet, header: list[str], last_row: int) -> None:
+    for name, formula in LIST_VALIDATIONS.items():
+        column = header.index(name) + 1
         letter = get_column_letter(column)
         check = DataValidation(type="list", formula1=formula, allow_blank=True)
         check.error = "Choose a value from the list"
         check.errorTitle = "Invalid value"
         check.add(f"{letter}2:{letter}{last_row}")
         sheet.add_data_validation(check)
+    column = header.index("FIRST_SWITCH_TURN") + 1
+    letter = get_column_letter(column)
     turn_check = DataValidation(
         type="whole",
         operator="between",
@@ -534,34 +694,63 @@ def write_workbook(records: list[dict]) -> None:
     )
     turn_check.error = "Enter a whole number from 1 to 50"
     turn_check.errorTitle = "Invalid turn"
-    turn_letter = get_column_letter(15)
-    turn_check.add(f"{turn_letter}2:{turn_letter}{last_row}")
+    turn_check.add(f"{letter}2:{letter}{last_row}")
     sheet.add_data_validation(turn_check)
 
-    sheet.freeze_panes = "C2"
-    sheet.auto_filter.ref = f"A1:{get_column_letter(len(HEADER))}{last_row}"
-    widths = {
-        1: 10,
-        2: 36,
-        3: 20,
-        4: 20,
-        5: 24,
-        6: 14,
-        7: 36,
-        8: 36,
-        9: 20,
-        10: 18,
-        11: 22,
-    }
-    for column in range(1, len(HEADER) + 1):
-        if column >= 18:
-            width = 40
-        elif column in LABEL_COLUMNS:
-            width = 22
+
+def fill_sheet(sheet, records: list[dict], with_labels: bool) -> None:
+    header = INFO_HEADER + (LABEL_HEADER if with_labels else []) + U_HEADER
+    label_names = set(LABEL_HEADER)
+    header_fill = PatternFill("solid", fgColor="1F4E79")
+    header_font = Font(color="FFFFFF", bold=True)
+    label_header_fill = PatternFill("solid", fgColor="C65911")
+    label_header_font = Font(color="FFFFFF", bold=True)
+    label_fill = PatternFill("solid", fgColor="FFF2CC")
+    wrap = Alignment(wrap_text=True, vertical="top")
+    for column, name in enumerate(header, start=1):
+        cell = sheet.cell(1, column, name)
+        cell.alignment = wrap
+        if name in label_names:
+            cell.fill = label_header_fill
+            cell.font = label_header_font
         else:
-            width = widths.get(column, 18)
+            cell.fill = header_fill
+            cell.font = header_font
+    for row_index, record in enumerate(records, start=2):
+        values = record_values(record, row_index - 1, with_labels)
+        for column, value in enumerate(values, start=1):
+            cell = sheet.cell(row_index, column, xlsx_text(value))
+            cell.alignment = wrap
+            if header[column - 1] in label_names:
+                cell.fill = label_fill
+    last_row = max(2, len(records) + 1)
+    if with_labels and records:
+        add_validations(sheet, header, last_row)
+    sheet.freeze_panes = "C2"
+    u_start = header.index("U1") + 1
+    for column, name in enumerate(header, start=1):
+        if column >= u_start:
+            width = 40
+        elif name in label_names:
+            width = 24
+        elif name == "conversation_hash":
+            width = 36
+        elif name in ("clean_labels", "flags"):
+            width = 36
+        else:
+            width = 18
         sheet.column_dimensions[get_column_letter(column)].width = width
 
+
+def write_workbook(main_sample: list[dict], flag_audit: list[dict], all_rows: list[dict]) -> None:
+    workbook = Workbook()
+    main_sheet = workbook.active
+    main_sheet.title = "main_sample"
+    fill_sheet(main_sheet, main_sample, with_labels=True)
+    audit_sheet = workbook.create_sheet("flag_audit")
+    fill_sheet(audit_sheet, flag_audit, with_labels=True)
+    all_sheet = workbook.create_sheet("all_candidates")
+    fill_sheet(all_sheet, all_rows, with_labels=False)
     codebook = workbook.create_sheet("codebook")
     codebook["A1"] = "Study 1 codebook"
     codebook["A1"].font = Font(bold=True)
@@ -592,13 +781,15 @@ def removal_counts(records: list[dict]) -> dict:
         "inline_code": 0,
         "url_or_email": 0,
         "code_like_line": 0,
+        "log_or_path": 0,
+        "code_token": 0,
     }
     for record in records:
         removals = record["removals"]
         if any(removals.values()):
             counts["records_with_removal"] += 1
-        for key in ("fenced_code", "inline_code", "url_or_email", "code_like_line"):
-            if removals[key]:
+        for key in counts:
+            if key != "records_with_removal" and removals.get(key):
                 counts[key] += 1
     return counts
 
@@ -614,6 +805,7 @@ def print_turn_sample(records: list[dict], title: str, limit: int, rng: random.R
             record["auto_switch_type"],
             record["auto_direction"],
             record["auto_first_switch_turn"],
+            record["auto_first_event"],
         )
         for turn in record["user_turns"][:3]:
             print(f"U{turn['index']} {json.dumps(turn['content'][:150], ensure_ascii=False)}")
@@ -642,6 +834,7 @@ def self_check(step1) -> None:
     assert step1.script_label("سلام") == "fa"
     assert step1.script_label("hello") == "en"
     assert step1.has_language_switch(["fa", "none", "en"]) is True
+    assert len(FINGLISH_WORDS) >= 80
     cleaned, removals = clean_user_turn("hello ```print(1)``` world")
     assert "print" not in cleaned and removals["fenced_code"]
     cleaned, removals = clean_user_turn("see `code` here")
@@ -652,6 +845,14 @@ def self_check(step1) -> None:
     assert "a@b.co" not in cleaned and removals["url_or_email"]
     cleaned, removals = clean_user_turn("def foo():\n    return 1\nسلام")
     assert "def foo" not in cleaned and "سلام" in cleaned and removals["code_like_line"]
+    cleaned, removals = clean_user_turn("چگونه QEMU را در arch linux اجرا کنم")
+    assert "QEMU" in cleaned and "arch linux" in cleaned and not removals["code_token"]
+    cleaned, removals = clean_user_turn("evanescent field")
+    assert cleaned.strip() == "evanescent field"
+    cleaned, removals = clean_user_turn("use request.security here")
+    assert "request.security" not in cleaned and removals["code_token"]
+    cleaned, removals = clean_user_turn("open C:\\Users\\a\\file.txt please")
+    assert "C:\\" not in cleaned and removals["log_or_path"]
     assert is_code_like_line("{" * 5 + "a" * 5)
     assert not is_code_like_line("سلام این یک جمله معمولی است")
     assert not is_code_like_line("default value")
@@ -660,18 +861,126 @@ def self_check(step1) -> None:
     assert is_code_like_line("SELECT * FROM t")
     assert flag_translation("Please translate this")
     assert flag_translation("به فارسی بنویس")
+    assert flag_translation("rewrite this")
+    assert flag_translation("به انگلسی")
+    assert flag_translation("بازنویسی کن")
     assert not flag_translation("سلام")
+    assert is_finglish_turn("slm", "en")
+    assert is_finglish_turn("man mikham", "mixed")
+    assert not is_finglish_turn("hello world", "en")
+    assert not is_finglish_turn("to be or not to be", "en")
+    assert not is_finglish_turn("how to identify unknown material by NIST ms/ms library", "en")
+    assert not is_finglish_turn(("Alan went to the store. " * 30), "en")
+    assert not is_finglish_turn("slm", "fa")
+    assert not is_code_token("level;")
+    assert not is_code_token("(or")
+    assert is_code_token("{if(randomnumber")
+    assert is_code_token("->")
+    assert is_code_token("request.security")
     assert flag_pasted("word " * 201)
     assert flag_not_persian_letters("یہ ے ہے")
     assert not flag_not_persian_letters("سلام")
+    suggestion = auto_suggestions(["en", "fa"], step1.has_language_switch)
+    assert suggestion["auto_switch_type"] == "between_turns"
+    assert suggestion["auto_direction"] == "en_to_fa"
+    assert suggestion["auto_first_switch_turn"] == 2
+    assert suggestion["auto_first_event"] == "switch"
     suggestion = auto_suggestions(["fa", "en", "mixed"], step1.has_language_switch)
     assert suggestion["auto_switch_type"] == "both"
     assert suggestion["auto_direction"] == "fa_to_en"
-    assert suggestion["auto_first_switch_turn"] == 1
+    assert suggestion["auto_first_switch_turn"] == 2
+    assert suggestion["auto_first_event"] == "switch"
+    suggestion = auto_suggestions(["fa", "mixed", "en"], step1.has_language_switch)
+    assert suggestion["auto_switch_type"] == "both"
+    assert suggestion["auto_direction"] == "fa_to_en"
+    assert suggestion["auto_first_switch_turn"] == 2
+    assert suggestion["auto_first_event"] == "mix"
     suggestion = auto_suggestions(["mixed", "fa"], step1.has_language_switch)
     assert suggestion["auto_switch_type"] == "intra_sentential"
     assert suggestion["auto_direction"] == "mixed_only"
     assert suggestion["auto_first_switch_turn"] == 1
+    assert suggestion["auto_first_event"] == "mix"
+
+
+def stratified_main_sample(no_flags: list[dict], n: int, seed: int) -> tuple[list[dict], dict[str, int]]:
+    by_type: dict[str, list[dict]] = {}
+    for record in no_flags:
+        by_type.setdefault(record["auto_switch_type"], []).append(record)
+    for rows in by_type.values():
+        rows.sort(key=lambda record: record["conversation_hash"])
+    types = sorted(by_type)
+    total = len(no_flags)
+    quotas = {}
+    remainders = []
+    assigned = 0
+    for name in types:
+        exact = n * len(by_type[name]) / total if total else 0
+        base = int(exact)
+        quotas[name] = min(base, len(by_type[name]))
+        assigned += quotas[name]
+        remainders.append((exact - base, name))
+    leftover = n - assigned
+    remainders.sort(key=lambda item: (-item[0], item[1]))
+    for _fraction, name in remainders:
+        if leftover <= 0:
+            break
+        spare = len(by_type[name]) - quotas[name]
+        if spare <= 0:
+            continue
+        quotas[name] += 1
+        leftover -= 1
+    if leftover > 0:
+        for name in types:
+            if leftover <= 0:
+                break
+            spare = len(by_type[name]) - quotas[name]
+            take = min(spare, leftover)
+            quotas[name] += take
+            leftover -= take
+    rng = random.Random(seed)
+    picked = []
+    strata = {}
+    for name in types:
+        pool = by_type[name]
+        k = quotas[name]
+        chosen = list(pool) if k >= len(pool) else rng.sample(pool, k)
+        strata[name] = len(chosen)
+        picked.extend(chosen)
+    random.Random(seed).shuffle(picked)
+    return picked, strata
+
+
+AUDIT_GROUPS = (
+    ("flag_translation", lambda record: "flag_translation" in record["flags"]),
+    ("flag_pasted", lambda record: "flag_pasted" in record["flags"]),
+    (
+        "flag_code_or_log",
+        lambda record: "flag_code_removed" in record["flags"] or "flag_log_or_code_inline" in record["flags"],
+    ),
+    ("flag_not_persian", lambda record: "flag_not_persian" in record["flags"]),
+    ("flag_finglish", lambda record: "flag_finglish" in record["flags"]),
+)
+
+
+def sample_flag_audit(kept: list[dict], seed: int) -> tuple[list[dict], dict[str, int]]:
+    rng = random.Random(seed)
+    used = set()
+    chosen = []
+    counts = {}
+    for name, predicate in AUDIT_GROUPS:
+        pool = [
+            record
+            for record in kept
+            if predicate(record) and record["conversation_hash"] not in used
+        ]
+        pool.sort(key=lambda record: record["conversation_hash"])
+        k = min(12, len(pool))
+        sample = list(pool) if k == len(pool) else rng.sample(pool, k)
+        counts[name] = len(sample)
+        for record in sample:
+            used.add(record["conversation_hash"])
+        chosen.extend(sample)
+    return chosen, counts
 
 
 def main() -> None:
@@ -708,12 +1017,16 @@ def main() -> None:
     for index, record in enumerate(kept, start=1):
         record["row_id"] = index
 
+    no_flags = [record for record in kept if not record["flags"]]
+    main_sample, strata = stratified_main_sample(no_flags, 300, 1234)
+    flag_audit, audit_counts = sample_flag_audit(kept, 1234)
+
     INTERIM.mkdir(parents=True, exist_ok=True)
     COUNTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     write_jsonl(CANDIDATES_PATH, kept)
     write_jsonl(DROPPED_PATH, dropped)
     write_codebook_md()
-    write_workbook(kept)
+    write_workbook(main_sample, flag_audit, kept)
 
     counts = {
         "after_stage1_load": len(loaded),
@@ -739,28 +1052,89 @@ def main() -> None:
             "persian_labelled": sum(record["source"] == "persian_labelled" for record in kept),
             "other_labelled": sum(record["source"] == "other_labelled" for record in kept),
         },
+        "main_sample": {
+            "rows": len(main_sample),
+            "by_auto_switch_type": strata,
+            "no_flag_pool": len(no_flags),
+        },
+        "flag_audit": {
+            "rows": len(flag_audit),
+            "by_flag": audit_counts,
+        },
+        "all_candidates_rows": len(kept),
     }
     COUNTS_PATH.write_text(json.dumps(counts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(counts, ensure_ascii=False, indent=2))
 
-    rng = random.Random(42)
-    no_flags = [record for record in kept if not record["flags"]]
-    translated = [record for record in kept if "flag_translation" in record["flags"]]
-    not_persian = [record for record in kept if "flag_not_persian" in record["flags"]]
-    print_turn_sample(no_flags, "KEPT_NO_FLAGS", 8, rng)
-    print_dropped_sample(dropped, rng)
-    print_turn_sample(translated, "FLAG_TRANSLATION", 5, rng)
-    print_turn_sample(not_persian, "FLAG_NOT_PERSIAN", 5, rng)
+    print("SHEET_ROWS")
+    print("main_sample", len(main_sample))
+    print("flag_audit", len(flag_audit))
+    print("all_candidates", len(kept))
+    print("codebook", 1 + len(CODEBOOK_LINES))
+    print("MAIN_SAMPLE_STRATA")
+    for name, size in strata.items():
+        print(name, size)
 
-    combinations: dict[str, int] = {}
+    review_hashes = [
+        "63c67254680d3a527ed664964dba8236",
+        "6b175b0980129c8eb9ade4ddc1eef4b1",
+        "144c6b19b20fd28f50bb88687b922ae6",
+        "c7b4282389897b9a31a3be31569257c6",
+        "9a3f58344c8dcb0b033a69758ef79266",
+        "dc6fbd7c67a594621bdd9e053a0d975e",
+    ]
+    by_hash = {record["conversation_hash"]: record for record in kept}
+    by_hash.update({record["conversation_hash"]: record for record in dropped_all})
+    kept_hashes = {record["conversation_hash"] for record in kept}
+    print("HASH_CHANGES")
+    for digest in review_hashes:
+        record = by_hash.get(digest)
+        if record is None:
+            print(digest, "MISSING")
+            continue
+        print(digest)
+        print("kept" if digest in kept_hashes else "dropped")
+        print(", ".join(record["flags"]) if record["flags"] else "(none)")
+        print(record["clean_labels"])
+        print(
+            record["auto_switch_type"],
+            record["auto_direction"],
+            record["auto_first_switch_turn"],
+            record["auto_first_event"],
+        )
+
+    finglish_turns = []
     for record in kept:
-        key = ", ".join(record["flags"]) if record["flags"] else "(none)"
-        combinations[key] = combinations.get(key, 0) + 1
-    print("SHEET_ROWS", len(kept))
-    print("BY_SOURCE", json.dumps(counts["kept_by_source"], ensure_ascii=False))
-    print("BY_FLAG_COMBINATION")
-    for key, value in sorted(combinations.items(), key=lambda item: (-item[1], item[0])):
-        print(f"{value}\t{key}")
+        if "flag_finglish" not in record["flags"]:
+            continue
+        labels = record["user_script_labels"]
+        for index, turn in enumerate(record["user_turns"]):
+            label = labels[index] if index < len(labels) else ""
+            text = turn["content"]
+            if is_finglish_turn(text, label):
+                finglish_turns.append(text.replace("\n", " "))
+    rng = random.Random(42)
+    shown = finglish_turns if len(finglish_turns) <= 10 else rng.sample(finglish_turns, 10)
+    print("FINGLISH_TURNS")
+    print(f"shown {len(shown)} of {len(finglish_turns)}")
+    for text in shown:
+        print(text[:120])
+
+    row_rng = random.Random(42)
+    sample_rows = main_sample if len(main_sample) <= 6 else row_rng.sample(main_sample, 6)
+    print("MAIN_SAMPLE_ROWS")
+    print(f"shown {len(sample_rows)} of {len(main_sample)}")
+    for record in sample_rows:
+        print(record["conversation_hash"])
+        print(record["clean_labels"])
+        print(
+            record["auto_switch_type"],
+            record["auto_direction"],
+            record["auto_first_switch_turn"],
+            record["auto_first_event"],
+        )
+        for turn in record["user_turns"][:3]:
+            print(turn["content"].replace("\n", " ")[:150])
 
 
 if __name__ == "__main__":
