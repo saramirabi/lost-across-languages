@@ -65,6 +65,11 @@ TRANSLATION_PHRASES = (
     "paraphrase",
     "proofread",
     "rephrase",
+    "بازنگری",
+    "اصلاح کن",
+    "ویراستاری",
+    "fix the grammar",
+    "correct the grammar",
 )
 TRANSLATION_RE = re.compile(r"به (?:زبان )?(?:انگلیسی|انگلسی|فارسی|عربی)")
 FLAG_ORDER = (
@@ -157,13 +162,13 @@ CODEBOOK_LINES = [
     "INSERTED value other: Something else was inserted.",
     "NOTES: Free text for anything the other columns do not capture.",
     "U1 to U10: Original text of user turns 1 to 10, each cut to 1000 characters.",
-    "flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, into Farsi, بازنویسی, ویرایش کن, rewrite, paraphrase, proofread, rephrase, or به optionally followed by زبان and then انگلیسی, انگلسی, فارسی, or عربی.",
+    "flag_translation: A user turn contains, case-insensitively, translate, translation, ترجمه, به انگلیسی, به فارسی, into English, to English, into Persian, to Persian, into Farsi, بازنویسی, ویرایش کن, rewrite, paraphrase, proofread, rephrase, بازنگری, اصلاح کن, ویراستاری, fix the grammar, correct the grammar, or به optionally followed by زبان and then انگلیسی, انگلسی, فارسی, or عربی.",
     "flag_pasted: A user turn has more than 200 words, or more than 70 percent of its characters are inside quotation marks (straight double quotes, curly quotes, or guillemets) or on lines that start with >.",
     "flag_code_removed: Cleaning removed a fenced code block, inline code, a URL, an email address, or a code-like line from a user turn.",
-    "flag_log_or_code_inline: Cleaning removed a file path, a log line, or a code-like token (symbols {}()[]=<>;, a dotted identifier, snake_case, or camelCase). Plain words such as arch linux, QEMU, and evanescent field stay.",
+    "flag_log_or_code_inline: Code-like tokens are still removed before labelling. The flag is set only when a file path or log line was removed, or 3 or more code-like tokens were removed from one turn, or that removal changed the record's clean labels. Plain words such as arch linux, QEMU, and evanescent field stay.",
     "flag_not_persian: The WildChat language is Arabic, Urdu, or Hebrew, or a user turn contains an Urdu letter ے ں ٹ ڈ ڑ ھ or the Arabic letter ة.",
     "flag_finglish: A user turn labelled en or mixed is one Finglish token, or it has at least two Finglish tokens and one of them is not an ordinary English word (man, to, are, na, ba, va, ham, ye). A turn longer than 40 tokens needs two different words of that second kind. All-caps tokens of up to 5 letters are skipped. The script label is not changed.",
-    "Sheets: main_sample is 300 no-flag rows, stratified by auto_switch_type with seed 1234 and then shuffled with seed 1234. flag_audit is up to 12 rows from each of five flag groups with seed 1234. all_candidates lists every kept row with no label columns.",
+    "Sheets: main_sample is 300 rows from kept rows that do not have flag_translation or flag_not_persian, stratified by auto_switch_type with seed 1234 and then shuffled with seed 1234. Other flags stay visible. flag_audit is 15 flag_translation rows, 15 flag_not_persian rows, and every flag_finglish row, seed 1234, with no row also in main_sample. all_candidates lists every kept row with no label columns.",
     "Sort: all_candidates has rows with no flags first, then n_user_turns from largest to smallest, then conversation_hash. main_sample is not sorted by length.",
     "Cleaning: Remove fenced ``` blocks, inline `code`, URLs, email addresses, lines that are more than 15 percent the symbols {}();=<>[]/\\#$ or that start with def, class, import, function, return, public, #include, SELECT, var, const, let, or <div, plus file paths, log lines, and code-like tokens. Then relabel with the Step 1 script rule at ratio 0.8.",
 ]
@@ -288,7 +293,7 @@ def is_code_like_line(line: str) -> bool:
     return symbols / len(line) > 0.15
 
 
-def clean_user_turn(text: str) -> tuple[str, dict[str, bool]]:
+def clean_user_turn(text: str) -> tuple[str, str, dict]:
     removals = {
         "fenced_code": False,
         "inline_code": False,
@@ -314,11 +319,20 @@ def clean_user_turn(text: str) -> tuple[str, dict[str, bool]]:
             removals["code_like_line"] = True
             continue
         kept_lines.append(line)
-    cleaned = "\n".join(kept_lines)
-    cleaned, log_hit, token_hit = strip_logs_and_code_tokens(cleaned)
+    before_log = "\n".join(kept_lines)
+    cleaned, log_hit, token_count = strip_logs_and_code_tokens(before_log)
     removals["log_or_path"] = log_hit
-    removals["code_token"] = token_hit
-    return cleaned, removals
+    removals["code_token"] = token_count > 0
+    removals["code_token_count"] = token_count
+    return cleaned, before_log, removals
+
+
+def log_or_code_inline_flag(turn_removals: list[dict], labels_with: list[str], labels_without: list[str]) -> bool:
+    if any(item["log_or_path"] for item in turn_removals):
+        return True
+    if any(item["code_token_count"] >= 3 for item in turn_removals):
+        return True
+    return labels_with != labels_without
 
 
 def plain_word(text: str) -> bool:
@@ -350,9 +364,9 @@ def is_code_token(token: str) -> bool:
     return False
 
 
-def strip_logs_and_code_tokens(text: str) -> tuple[str, bool, bool]:
+def strip_logs_and_code_tokens(text: str) -> tuple[str, bool, int]:
     log_hit = False
-    token_hit = False
+    token_count = 0
     cleaned, win_n = WIN_PATH_RE.subn(" ", text)
     cleaned, unix_n = UNIX_PATH_RE.subn(" ", cleaned)
     if win_n or unix_n:
@@ -371,10 +385,10 @@ def strip_logs_and_code_tokens(text: str) -> tuple[str, bool, bool]:
             kept_parts.append(part)
             continue
         if is_code_token(part):
-            token_hit = True
+            token_count += 1
             continue
         kept_parts.append(part)
-    return "".join(kept_parts), log_hit, token_hit
+    return "".join(kept_parts), log_hit, token_count
 
 
 def quote_or_paste_fraction(text: str) -> float:
@@ -521,6 +535,8 @@ def build_record(row: dict, step1) -> dict:
     turns = user_turns(row)
     cleaned_turns = []
     clean_labels = []
+    labels_without_log = []
+    turn_removals = []
     removal_any = {
         "fenced_code": False,
         "inline_code": False,
@@ -538,10 +554,14 @@ def build_record(row: dict, step1) -> dict:
     for index, turn in enumerate(turns):
         original = as_text(turn.get("content"))
         stored = labels[index] if index < len(labels) else step1.script_label(original)
-        cleaned, removals = clean_user_turn(original)
+        cleaned, before_log, removals = clean_user_turn(original)
         clean_label = step1.script_label(cleaned)
         clean_labels.append(clean_label)
+        labels_without_log.append(step1.script_label(before_log))
+        turn_removals.append(removals)
         for key, hit in removals.items():
+            if key == "code_token_count":
+                continue
             if hit:
                 removal_any[key] = True
         if flag_translation(original):
@@ -568,7 +588,7 @@ def build_record(row: dict, step1) -> dict:
         flags.append("flag_pasted")
     if any(removal_any[key] for key in CODE_REMOVED_KEYS):
         flags.append("flag_code_removed")
-    if any(removal_any[key] for key in LOG_OR_CODE_KEYS):
+    if log_or_code_inline_flag(turn_removals, clean_labels, labels_without_log):
         flags.append("flag_log_or_code_inline")
     if not_persian:
         flags.append("flag_not_persian")
@@ -835,24 +855,35 @@ def self_check(step1) -> None:
     assert step1.script_label("hello") == "en"
     assert step1.has_language_switch(["fa", "none", "en"]) is True
     assert len(FINGLISH_WORDS) >= 80
-    cleaned, removals = clean_user_turn("hello ```print(1)``` world")
+    cleaned, _before, removals = clean_user_turn("hello ```print(1)``` world")
     assert "print" not in cleaned and removals["fenced_code"]
-    cleaned, removals = clean_user_turn("see `code` here")
+    cleaned, _before, removals = clean_user_turn("see `code` here")
     assert "code" not in cleaned and removals["inline_code"]
-    cleaned, removals = clean_user_turn("go to https://example.com/a now")
+    cleaned, _before, removals = clean_user_turn("go to https://example.com/a now")
     assert "http" not in cleaned and removals["url_or_email"]
-    cleaned, removals = clean_user_turn("mail me a@b.co please")
+    cleaned, _before, removals = clean_user_turn("mail me a@b.co please")
     assert "a@b.co" not in cleaned and removals["url_or_email"]
-    cleaned, removals = clean_user_turn("def foo():\n    return 1\nسلام")
+    cleaned, _before, removals = clean_user_turn("def foo():\n    return 1\nسلام")
     assert "def foo" not in cleaned and "سلام" in cleaned and removals["code_like_line"]
-    cleaned, removals = clean_user_turn("چگونه QEMU را در arch linux اجرا کنم")
+    cleaned, _before, removals = clean_user_turn("چگونه QEMU را در arch linux اجرا کنم")
     assert "QEMU" in cleaned and "arch linux" in cleaned and not removals["code_token"]
-    cleaned, removals = clean_user_turn("evanescent field")
+    cleaned, _before, removals = clean_user_turn("evanescent field")
     assert cleaned.strip() == "evanescent field"
-    cleaned, removals = clean_user_turn("use request.security here")
+    cleaned, before, removals = clean_user_turn("use request.security here")
     assert "request.security" not in cleaned and removals["code_token"]
-    cleaned, removals = clean_user_turn("open C:\\Users\\a\\file.txt please")
+    assert removals["code_token_count"] == 1
+    assert step1.script_label(cleaned) == step1.script_label(before)
+    assert not log_or_code_inline_flag([removals], [step1.script_label(cleaned)], [step1.script_label(before)])
+    cleaned, _before, removals = clean_user_turn("open C:\\Users\\a\\file.txt please")
     assert "C:\\" not in cleaned and removals["log_or_path"]
+    assert log_or_code_inline_flag([removals], ["en"], ["en"])
+    assert log_or_code_inline_flag([{"log_or_path": False, "code_token_count": 3}], ["fa"], ["fa"])
+    assert log_or_code_inline_flag([{"log_or_path": False, "code_token_count": 1}], ["fa"], ["mixed"])
+    assert flag_translation("این متن را بازنگری کن")
+    assert flag_translation("اصلاح کن")
+    assert flag_translation("ویراستاری")
+    assert flag_translation("Please fix the grammar")
+    assert flag_translation("Correct the grammar here")
     assert is_code_like_line("{" * 5 + "a" * 5)
     assert not is_code_like_line("سلام این یک جمله معمولی است")
     assert not is_code_like_line("default value")
@@ -950,37 +981,45 @@ def stratified_main_sample(no_flags: list[dict], n: int, seed: int) -> tuple[lis
     return picked, strata
 
 
-AUDIT_GROUPS = (
-    ("flag_translation", lambda record: "flag_translation" in record["flags"]),
-    ("flag_pasted", lambda record: "flag_pasted" in record["flags"]),
-    (
-        "flag_code_or_log",
-        lambda record: "flag_code_removed" in record["flags"] or "flag_log_or_code_inline" in record["flags"],
-    ),
-    ("flag_not_persian", lambda record: "flag_not_persian" in record["flags"]),
-    ("flag_finglish", lambda record: "flag_finglish" in record["flags"]),
-)
+def sample_group(kept: list[dict], predicate, limit: int, used: set, rng: random.Random) -> list[dict]:
+    pool = [record for record in kept if predicate(record) and record["conversation_hash"] not in used]
+    pool.sort(key=lambda record: record["conversation_hash"])
+    take = min(limit, len(pool))
+    sample = list(pool) if take == len(pool) else rng.sample(pool, take)
+    for record in sample:
+        used.add(record["conversation_hash"])
+    return sample
 
 
 def sample_flag_audit(kept: list[dict], seed: int) -> tuple[list[dict], dict[str, int]]:
     rng = random.Random(seed)
     used = set()
-    chosen = []
-    counts = {}
-    for name, predicate in AUDIT_GROUPS:
-        pool = [
-            record
-            for record in kept
-            if predicate(record) and record["conversation_hash"] not in used
-        ]
-        pool.sort(key=lambda record: record["conversation_hash"])
-        k = min(12, len(pool))
-        sample = list(pool) if k == len(pool) else rng.sample(pool, k)
-        counts[name] = len(sample)
-        for record in sample:
+    translation = sample_group(kept, lambda record: "flag_translation" in record["flags"], 15, used, rng)
+    not_persian = sample_group(kept, lambda record: "flag_not_persian" in record["flags"], 15, used, rng)
+    finglish_rows = [record for record in kept if "flag_finglish" in record["flags"]]
+    finglish_rows.sort(key=lambda record: record["conversation_hash"])
+    finglish = []
+    for record in finglish_rows:
+        if record["conversation_hash"] not in used:
             used.add(record["conversation_hash"])
-        chosen.extend(sample)
+            finglish.append(record)
+    chosen = translation + not_persian + finglish
+    counts = {
+        "flag_translation": len(translation),
+        "flag_not_persian": len(not_persian),
+        "flag_finglish": sum("flag_finglish" in record["flags"] for record in chosen),
+    }
     return chosen, counts
+
+
+def main_sample_pool(kept: list[dict], audit_hashes: set) -> list[dict]:
+    return [
+        record
+        for record in kept
+        if "flag_translation" not in record["flags"]
+        and "flag_not_persian" not in record["flags"]
+        and record["conversation_hash"] not in audit_hashes
+    ]
 
 
 def main() -> None:
@@ -1017,9 +1056,10 @@ def main() -> None:
     for index, record in enumerate(kept, start=1):
         record["row_id"] = index
 
-    no_flags = [record for record in kept if not record["flags"]]
-    main_sample, strata = stratified_main_sample(no_flags, 300, 1234)
     flag_audit, audit_counts = sample_flag_audit(kept, 1234)
+    audit_hashes = {record["conversation_hash"] for record in flag_audit}
+    sample_pool = main_sample_pool(kept, audit_hashes)
+    main_sample, strata = stratified_main_sample(sample_pool, 300, 1234)
 
     INTERIM.mkdir(parents=True, exist_ok=True)
     COUNTS_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1054,8 +1094,9 @@ def main() -> None:
         },
         "main_sample": {
             "rows": len(main_sample),
+            "pool": len(sample_pool),
             "by_auto_switch_type": strata,
-            "no_flag_pool": len(no_flags),
+            "flags_inside": flag_counts(main_sample),
         },
         "flag_audit": {
             "rows": len(flag_audit),
@@ -1066,75 +1107,41 @@ def main() -> None:
     COUNTS_PATH.write_text(json.dumps(counts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(counts, ensure_ascii=False, indent=2))
 
-    print("SHEET_ROWS")
-    print("main_sample", len(main_sample))
-    print("flag_audit", len(flag_audit))
-    print("all_candidates", len(kept))
-    print("codebook", 1 + len(CODEBOOK_LINES))
+    print("MAIN_SAMPLE_POOL", len(sample_pool))
     print("MAIN_SAMPLE_STRATA")
     for name, size in strata.items():
         print(name, size)
+    print("MAIN_SAMPLE_FLAGS")
+    inside = flag_counts(main_sample)
+    for name in list(FLAG_ORDER) + ["no_flags"]:
+        print(name, inside[name])
 
     review_hashes = [
-        "63c67254680d3a527ed664964dba8236",
-        "6b175b0980129c8eb9ade4ddc1eef4b1",
-        "144c6b19b20fd28f50bb88687b922ae6",
-        "c7b4282389897b9a31a3be31569257c6",
-        "9a3f58344c8dcb0b033a69758ef79266",
         "dc6fbd7c67a594621bdd9e053a0d975e",
+        "393ecf9df292eb808d9012e04d31fdcc",
+        "3bf25d12a4353fed092fe558fa4aa341",
     ]
     by_hash = {record["conversation_hash"]: record for record in kept}
     by_hash.update({record["conversation_hash"]: record for record in dropped_all})
-    kept_hashes = {record["conversation_hash"] for record in kept}
-    print("HASH_CHANGES")
+    print("REVIEW_HASHES")
     for digest in review_hashes:
         record = by_hash.get(digest)
         if record is None:
             print(digest, "MISSING")
             continue
         print(digest)
-        print("kept" if digest in kept_hashes else "dropped")
         print(", ".join(record["flags"]) if record["flags"] else "(none)")
-        print(record["clean_labels"])
         print(
             record["auto_switch_type"],
             record["auto_direction"],
             record["auto_first_switch_turn"],
             record["auto_first_event"],
         )
-
-    finglish_turns = []
-    for record in kept:
-        if "flag_finglish" not in record["flags"]:
-            continue
-        labels = record["user_script_labels"]
-        for index, turn in enumerate(record["user_turns"]):
-            label = labels[index] if index < len(labels) else ""
-            text = turn["content"]
-            if is_finglish_turn(text, label):
-                finglish_turns.append(text.replace("\n", " "))
-    rng = random.Random(42)
-    shown = finglish_turns if len(finglish_turns) <= 10 else rng.sample(finglish_turns, 10)
-    print("FINGLISH_TURNS")
-    print(f"shown {len(shown)} of {len(finglish_turns)}")
-    for text in shown:
-        print(text[:120])
-
-    row_rng = random.Random(42)
-    sample_rows = main_sample if len(main_sample) <= 6 else row_rng.sample(main_sample, 6)
-    print("MAIN_SAMPLE_ROWS")
-    print(f"shown {len(sample_rows)} of {len(main_sample)}")
-    for record in sample_rows:
-        print(record["conversation_hash"])
-        print(record["clean_labels"])
-        print(
-            record["auto_switch_type"],
-            record["auto_direction"],
-            record["auto_first_switch_turn"],
-            record["auto_first_event"],
-        )
-        for turn in record["user_turns"][:3]:
-            print(turn["content"].replace("\n", " ")[:150])
+    main_hashes = {record["conversation_hash"] for record in main_sample}
+    finglish_hashes = {record["conversation_hash"] for record in kept if "flag_finglish" in record["flags"]}
+    assert not (main_hashes & audit_hashes)
+    assert finglish_hashes <= audit_hashes
+    print("DC6_IN_MAIN_SAMPLE", "yes" if "dc6fbd7c67a594621bdd9e053a0d975e" in main_hashes else "no")
 
 
 if __name__ == "__main__":

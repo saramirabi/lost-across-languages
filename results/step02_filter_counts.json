@@ -25,22 +25,22 @@
   "stage4_dropped_because_switch_or_mix_disappeared": 58,
   "stage4_dropped_never_had_switch_or_mix": 50,
   "flags_before_clean_filter": {
-    "flag_translation": 476,
+    "flag_translation": 493,
     "flag_pasted": 351,
     "flag_code_removed": 197,
-    "flag_log_or_code_inline": 516,
+    "flag_log_or_code_inline": 313,
     "flag_not_persian": 104,
     "flag_finglish": 8,
-    "no_flags": 472
+    "no_flags": 517
   },
   "flags_on_kept": {
-    "flag_translation": 464,
+    "flag_translation": 481,
     "flag_pasted": 323,
     "flag_code_removed": 160,
-    "flag_log_or_code_inline": 460,
+    "flag_log_or_code_inline": 271,
     "flag_not_persian": 53,
     "flag_finglish": 8,
-    "no_flags": 470
+    "no_flags": 515
   },
   "kept_by_source": {
     "persian_labelled": 775,
@@ -48,21 +48,28 @@
   },
   "main_sample": {
     "rows": 300,
+    "pool": 710,
     "by_auto_switch_type": {
-      "between_turns": 126,
-      "both": 10,
-      "intra_sentential": 164
+      "between_turns": 120,
+      "both": 21,
+      "intra_sentential": 159
     },
-    "no_flag_pool": 470
+    "flags_inside": {
+      "flag_translation": 0,
+      "flag_pasted": 40,
+      "flag_code_removed": 49,
+      "flag_log_or_code_inline": 63,
+      "flag_not_persian": 0,
+      "flag_finglish": 0,
+      "no_flags": 212
+    }
   },
   "flag_audit": {
-    "rows": 55,
+    "rows": 37,
     "by_flag": {
-      "flag_translation": 12,
-      "flag_pasted": 12,
-      "flag_code_or_log": 12,
-      "flag_not_persian": 12,
-      "flag_finglish": 7
+      "flag_translation": 15,
+      "flag_not_persian": 15,
+      "flag_finglish": 8
     }
   },
   "all_candidates_rows": 1223
