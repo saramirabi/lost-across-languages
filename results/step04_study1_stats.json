@@ -1,6 +1,6 @@
 {
   "dataset_revision": "f12f35c1a0a6084770f68fa40a6167d36b1984e1",
-  "workbook_sha256": "c8edf08889b7ec2ae192f2de4cc26e4aed4f957699ca00750b62ff826a7d6e7d",
+  "workbook_sha256": "536ce7c35b76b983f476a6185f3c517bd1557ba62f5426926ff624fbba6bc90c",
   "unlabelled_workbook_sha256": "613e6b8edad7cfb87d804d6e8eea226274f1124c639d5247d179f0132f35708d",
   "seed": 42,
   "paths": [
@@ -10,80 +10,249 @@
   ],
   "second_rater": "PENDING",
   "validation": {
-    "ok": false,
+    "ok": true,
     "sheets": [
       {
         "sheet": "main_sample",
         "rows": 300,
-        "ok": false,
-        "failures": [
-          {
-            "hash": "e7347ad59d72d3a7c9768a8aa0846e56",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "74f6680c38a4231ed988f315c25e8916",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "41f788f2a7cf96e89f1d97aa6b7d1ac9",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "4e453169a022e9aec879d9512b04985c",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "98e33e9ca64c790b8390229cb677fd22",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "9750d85a180ba1ff012f4c2983ccf508",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "0d3930bf6a2801386830d362bc969690",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "0a1ebf0e1600c3b25ce530eb9e3f4a8d",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "96ca8f3bde2d0676deb7c8a80445002d",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          },
-          {
-            "hash": "e19dcdc3c4f364a5005c9364d3ec6949",
-            "problems": [
-              "FIRST_SWITCH_TURN below 2 for a between-turn switch: 1"
-            ]
-          }
-        ]
+        "ok": true,
+        "failures": []
       },
       {
         "sheet": "flag_audit",
         "rows": 37,
         "ok": true,
         "failures": []
+      }
+    ]
+  },
+  "statistics": {
+    "main_sample": {
+      "successes": 222,
+      "n": 300,
+      "pool": 710,
+      "share": 0.74,
+      "wilson_95": {
+        "low": 0.6875519770721528,
+        "high": 0.7863793967400652
+      },
+      "wilson_fpc_95": {
+        "low": 0.7005885895287459,
+        "high": 0.7758832382507057,
+        "fpc": 0.5782792665726375
+      },
+      "estimated_count_in_pool": 525.4,
+      "estimated_count_wilson_95": {
+        "low": 488.16190372122844,
+        "high": 558.3293716854463
+      },
+      "estimated_count_fpc_95": {
+        "low": 497.4178985654096,
+        "high": 550.8770991580011
+      }
+    },
+    "exclude_reason": {
+      "code_or_log": 23,
+      "finglish_only": 4,
+      "no_real_switch": 27,
+      "not_persian": 3,
+      "pasted_text": 13,
+      "translation_or_rewrite": 8
+    },
+    "among_keep_yes": {
+      "SWITCH_TYPE": [
+        {
+          "value": "between_turns",
+          "count": 76,
+          "percent": 34.234234234234236
+        },
+        {
+          "value": "both",
+          "count": 23,
+          "percent": 10.36036036036036
+        },
+        {
+          "value": "intra_sentential",
+          "count": 123,
+          "percent": 55.4054054054054
+        }
+      ],
+      "DIRECTION": [
+        {
+          "value": "both",
+          "count": 18,
+          "percent": 8.108108108108109
+        },
+        {
+          "value": "en_to_fa",
+          "count": 52,
+          "percent": 23.423423423423422
+        },
+        {
+          "value": "fa_to_en",
+          "count": 29,
+          "percent": 13.063063063063064
+        },
+        {
+          "value": "mixed_only",
+          "count": 123,
+          "percent": 55.4054054054054
+        }
+      ],
+      "FINGLISH": [
+        {
+          "value": "no",
+          "count": 221,
+          "percent": 99.54954954954955
+        },
+        {
+          "value": "yes",
+          "count": 1,
+          "percent": 0.45045045045045046
+        }
+      ],
+      "INSERTED_in_sentence_mixing": {
+        "n": 146,
+        "counts": [
+          {
+            "value": "mixed",
+            "count": 1,
+            "percent": 0.684931506849315
+          },
+          {
+            "value": "named_entity",
+            "count": 43,
+            "percent": 29.45205479452055
+          },
+          {
+            "value": "other",
+            "count": 5,
+            "percent": 3.4246575342465753
+          },
+          {
+            "value": "quoted_content",
+            "count": 22,
+            "percent": 15.068493150684931
+          },
+          {
+            "value": "technical_term",
+            "count": 70,
+            "percent": 47.945205479452056
+          },
+          {
+            "value": "whole_clause",
+            "count": 5,
+            "percent": 3.4246575342465753
+          }
+        ]
+      }
+    },
+    "c2_between_turn": {
+      "n": 99,
+      "median": 2,
+      "q1": 2.0,
+      "q3": 3.0,
+      "iqr": 1.0,
+      "distribution": {
+        "2": 55,
+        "3": 23,
+        "4": 9,
+        "5": 6,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "12": 1,
+        "13": 1
+      },
+      "c2": null,
+      "c2_reason": "The median is not a whole number from 3 to 5. No C2 value was chosen.",
+      "ask_user": true
+    },
+    "c2_between_turn_6plus_user_turns": {
+      "n": 32,
+      "median": 3.0,
+      "q1": 2.0,
+      "q3": 5.0,
+      "iqr": 3.0,
+      "distribution": {
+        "2": 9,
+        "3": 10,
+        "4": 3,
+        "5": 4,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "12": 1,
+        "13": 1
+      }
+    },
+    "reliability": "PENDING",
+    "flag_audit_precision": [
+      {
+        "flag": "flag_translation",
+        "confirmed_reason": "translation_or_rewrite",
+        "confirmed": 11,
+        "n": 23,
+        "precision": 0.4782608695652174,
+        "wilson_95": {
+          "low": 0.29237157416646653,
+          "high": 0.6703726266357259
+        }
+      },
+      {
+        "flag": "flag_not_persian",
+        "confirmed_reason": "not_persian",
+        "confirmed": 13,
+        "n": 16,
+        "precision": 0.8125,
+        "wilson_95": {
+          "low": 0.5699111903802586,
+          "high": 0.9340840092857187
+        }
+      },
+      {
+        "flag": "flag_finglish",
+        "confirmed_reason": "finglish_only",
+        "confirmed": 5,
+        "n": 8,
+        "precision": 0.625,
+        "wilson_95": {
+          "low": 0.30574239460262737,
+          "high": 0.8631557141764026
+        }
+      },
+      {
+        "flag": "flag_pasted",
+        "confirmed_reason": "pasted_text",
+        "confirmed": 0,
+        "n": 13,
+        "precision": 0.0,
+        "wilson_95": {
+          "low": 0.0,
+          "high": 0.22809537235419838
+        }
+      },
+      {
+        "flag": "flag_code_removed",
+        "confirmed_reason": "code_or_log",
+        "confirmed": 1,
+        "n": 2,
+        "precision": 0.5,
+        "wilson_95": {
+          "low": 0.09453120573423074,
+          "high": 0.9054687942657693
+        }
+      },
+      {
+        "flag": "flag_log_or_code_inline",
+        "confirmed_reason": "code_or_log",
+        "confirmed": 1,
+        "n": 8,
+        "precision": 0.125,
+        "wilson_95": {
+          "low": 0.02241749145005667,
+          "high": 0.4708881822128535
+        }
       }
     ]
   }
