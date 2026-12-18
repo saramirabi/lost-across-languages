@@ -36,6 +36,7 @@
 - FINGLISH value yes: The Latin material is Finglish.
 - FINGLISH value no: The Latin material is not Finglish.
 - FIRST_SWITCH_TURN: 1-based index of the first user turn in the new language. Whole number from 1 to 50.
+- For between_turns and both, FIRST_SWITCH_TURN is the first turn written fully in the other language, not the first mixed turn.
 - INSERTED: What was inserted at the switch. Allowed values: technical_term, named_entity, whole_clause, quoted_content, mixed, other.
 - INSERTED value technical_term: A technical term was inserted.
 - INSERTED value named_entity: A name or named entity was inserted.
